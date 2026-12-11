@@ -53,17 +53,11 @@ function fmtDate(iso) {
 /* ---------------- state ---------------- */
 const state = {
   registry: null, // { classSize, roster, drawn, students }
-  lowlights: [],
-  categories: [],
-  filter: 'All',
-  q: '',
-  sort: 'new',
-  felt: new Set(ls.get('ss_felt', [])),
   adminKey: '',
 };
 
 /* ---------------- routing ---------------- */
-const VIEWS = ['home', 'wishlist', 'giftee', 'lowlights', 'rules', 'admin'];
+const VIEWS = ['home', 'wishlist', 'giftee', 'rules', 'admin'];
 function route() {
   const v = (location.hash || '#home').slice(1);
   const view = VIEWS.includes(v) ? v : 'home';
@@ -73,7 +67,24 @@ function route() {
   $('#mainNav').classList.remove('open');
   $('#navToggle').setAttribute('aria-expanded', 'false');
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (view === 'giftee') renderDrawStatus();
+  if (view === 'giftee') {
+    renderDrawStatus();
+    autoReveal();
+  }
+}
+
+// If the name and PIN are already filled in this session (e.g. right after filing a wishlist), open the envelope straight away.
+function autoReveal() {
+  const r = state.registry;
+  if (!r || !r.drawn || $('#revealOut').innerHTML.trim()) return;
+  if ($('#revealName') && $('#revealName').value && $('#revealPin').value.length >= 4) $('#revealForm').requestSubmit();
+}
+
+// Carry the name and PIN over to the giftee form so nobody has to type them twice.
+function carryCredentials(name, pin) {
+  ls.set('ss_name', name);
+  if ($('#revealName')) $('#revealName').value = name;
+  $('#revealPin').value = pin;
 }
 window.addEventListener('hashchange', route);
 
@@ -81,9 +92,6 @@ $('#navToggle').addEventListener('click', (e) => {
   const open = $('#mainNav').classList.toggle('open');
   e.currentTarget.setAttribute('aria-expanded', String(open));
 });
-$('#langBtn').addEventListener('click', () =>
-  toast('Traduction en cours. The translator is docketing it at 0.1 per word. Joyeuses fêtes!')
-);
 $('#year').textContent = new Date().getFullYear();
 
 /* ---------------- countdown ---------------- */
@@ -163,7 +171,6 @@ async function loadRegistry() {
   }
   const r = state.registry;
   $$('[data-class-size]').forEach((el) => (el.textContent = r.classSize));
-  $('#statFiled').textContent = r.students.length;
   $('#filedList').innerHTML = r.students.map((s) => `<li>${esc(s.name)}</li>`).join('');
   const n = r.students.length;
   const need = Math.max(0, r.minForDraw - n);
@@ -175,9 +182,15 @@ async function loadRegistry() {
     ? `Quorum reached: ${n} of ${r.classSize} filed. The organizer can now run the draw.`
     : `${n} of ${r.classSize} filed. The draw unlocks at ${r.minForDraw}, so we need ${need} more. Nudge a classmate. Wishlist deadline: ${EVENT.wishlistDeadline}.`)
     + quorumBar(n, r.minForDraw, r.classSize);
+  const p = $('#ctaPrimary'), s = $('#ctaSecondary');
+  if (r.drawn) {
+    p.href = '#giftee'; p.textContent = 'Open your envelope';
+    s.href = '#wishlist'; s.textContent = 'Update your wishlist';
+  }
   renderNameControls();
   renderDrawStatus();
   renderAgreement();
+  if (location.hash === '#giftee') autoReveal();
 }
 
 // Progress toward "critical mass": the draw stays locked until minForDraw wishlists are filed.
@@ -197,7 +210,7 @@ function renderDrawStatus() {
   el.innerHTML = r.drawn
     ? `<span class="tag tag--ok">Drawn</span><span><strong>The draw has been made.</strong> Sign in below to open your envelope.</span>`
     : r.students.length < r.minForDraw
-    ? `<span class="tag">Pending</span><span><strong>The draw is locked until ${r.minForDraw} of ${r.classSize} wishlists are in.</strong> ${r.students.length} filed so far. No quorum, no Santa. Status: pending, like your call to the bar.</span>`
+    ? `<span class="tag">Pending</span><span><strong>The draw is locked until ${r.minForDraw} of ${r.classSize} wishlists are in.</strong> ${r.students.length} filed so far. No quorum, no Santa. Status: pending, like your hireback.</span>`
     : `<span class="tag">Pending</span><span><strong>Quorum reached.</strong> ${r.students.length} of ${r.classSize} filed. Waiting on the organizer to run the draw.</span>`;
 }
 
@@ -292,7 +305,7 @@ $('#loadWish').addEventListener('click', async () => {
     setItems(wishlist.items);
     $('#wishNote').value = wishlist.note || '';
     $('#wishMode').textContent = 'Amending filing';
-    ls.set('ss_name', name);
+    carryCredentials(name, pin);
     setMsg(msg, `Loaded. Last amended ${fmtDate(wishlist.updatedAt)}.`, 'ok');
   } catch (e) {
     setMsg(msg, e.message, 'err');
@@ -313,9 +326,12 @@ $('#wishForm').addEventListener('submit', async (e) => {
   setMsg(msg, 'Filing…');
   try {
     const r = await api('students', { body: { action: 'save', name, pin, items, note: $('#wishNote').value } });
-    ls.set('ss_name', name);
+    carryCredentials(name, pin);
     $('#wishMode').textContent = 'Amending filing';
-    setMsg(msg, r.created ? 'Filed and stamped. Remember your PIN!' : 'Amended. Your Santa will see the latest version.', 'ok');
+    const drawn = state.registry && state.registry.drawn;
+    msg.className = 'form-msg ok';
+    msg.innerHTML = (r.created ? 'Filed and stamped. Remember your PIN!' : 'Amended. Your Santa will see the latest version.') +
+      (drawn ? ' <a href="#giftee">See your giftee →</a>' : '');
     toast(r.created ? 'Wishlist filed with the registry.' : 'Wishlist amended.');
     loadRegistry();
   } catch (err) {
@@ -338,6 +354,7 @@ $('#revealForm').addEventListener('submit', async (e) => {
   try {
     const r = await api('reveal', { body: { name, pin } });
     ls.set('ss_name', name);
+    if (!$('#wishPin').value) $('#wishPin').value = pin;
     setMsg(msg, '');
     if (!r.drawn) {
       out.innerHTML = `<div class="draw-status"><span class="tag">Pending</span><span>You're on file, but the draw hasn't happened yet. Check back once all wishlists are in.</span></div>`;
@@ -375,228 +392,12 @@ $('#revealForm').addEventListener('submit', async (e) => {
   }
 });
 
-/* ---------------- lowlights ---------------- */
-async function loadLowlights() {
-  try {
-    const r = await api('lowlights');
-    state.lowlights = r.lowlights;
-    state.categories = r.categories;
-  } catch (e) {
-    $('#lowGrid').innerHTML = `<p class="muted">${esc(e.message)}</p>`;
-    $('#chyron').innerHTML = `<span class="chyron__item">The docket is temporarily sealed.</span>`;
-    return;
-  }
-  $('#statLow').textContent = state.lowlights.length;
-  renderLowlights();
-  renderChyron();
-}
-
-// Search box on the docket page (the red band on the home page feeds the same search).
-let searchTimer;
-$('#lowSearch').addEventListener('input', (e) => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    state.q = e.target.value.trim();
-    renderLowlights();
-  }, 150);
-});
-$('#sortSel').addEventListener('change', (e) => {
-  state.sort = e.target.value;
-  renderLowlights();
-});
-
-/* ---------------- memes ---------------- */
-const MEMES = window.MEMES || [];
-const MEME_BY_ID = Object.fromEntries(MEMES.map((m) => [m.id, m]));
-const hashStr = (str) => { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
-
-// Scores every meme against the story: 2 points per matching tag, 1 for the practice area.
-function rankMemes(text, category) {
-  const t = ' ' + String(text || '').toLowerCase() + ' ';
-  return MEMES.map((m) => ({
-    m,
-    hits: m.tags.filter((tag) => t.includes(tag)),
-    s: m.tags.reduce((n, tag) => n + (t.includes(tag) ? 2 : 0), 0) + (m.cats.includes(category) ? 1 : 0),
-  })).sort((a, b) => b.s - a.s);
-}
-
-function memeFor(l) {
-  if (l.meme === 'none') return null;
-  if (l.meme && MEME_BY_ID[l.meme]) return MEME_BY_ID[l.meme];
-  const seeded = (window.SEED_MEMES || {})[l.id];
-  if (seeded && MEME_BY_ID[seeded]) return MEME_BY_ID[seeded];
-  if (!MEMES.length) return null;
-  const ranked = rankMemes(l.text, l.category);
-  const top = ranked[0].s;
-  const pool = top > 0 ? ranked.filter((r) => r.s === top) : ranked;
-  return pool[hashStr(l.id) % pool.length].m;
-}
-
-function memeFigure(m, cls = 'low__img') {
-  if (!m) return '';
-  return `<figure class="${cls} ${m.fit === 'contain' ? cls + '--contain' : ''}"><img src="/memes/${esc(m.id)}.webp" alt="${esc(m.alt)}" loading="lazy" /></figure>`;
-}
-
-state.memesOn = ls.get('ss_memes', true);
-state.pick = { idx: 0, none: false, ranked: [] };
-
-function updateMemeToggle() {
-  const b = $('#memeToggle');
-  b.setAttribute('aria-pressed', String(state.memesOn));
-  b.textContent = state.memesOn ? 'Exhibits: on' : 'Exhibits: off';
-}
-$('#memeToggle').addEventListener('click', () => {
-  state.memesOn = !state.memesOn;
-  ls.set('ss_memes', state.memesOn);
-  updateMemeToggle();
-  renderLowlights();
-});
-
-function currentPick() {
-  if (state.pick.none || !state.pick.ranked.length) return null;
-  return state.pick.ranked[state.pick.idx % state.pick.ranked.length];
-}
-
-function renderMemePick() {
-  const text = $('#lowText').value;
-  const r = currentPick();
-  $('#memePreview').innerHTML = r ? memeFigure(r.m, 'meme-pick__fig') : '<span class="meme-pick__empty">No exhibit</span>';
-  $('#memeWhy').textContent = state.pick.none
-    ? 'Filed without an exhibit. Shuffle to bring one back.'
-    : text.trim().length < 10
-    ? "Start typing and we'll match an exhibit to your story."
-    : r && r.hits.length
-    ? `Matched on: ${r.hits.slice(0, 3).join(', ')}`
-    : 'No obvious match, so here is a classic. Shuffle for another.';
-}
-
-let pickTimer;
-function rematch() {
-  clearTimeout(pickTimer);
-  pickTimer = setTimeout(() => {
-    state.pick.ranked = rankMemes($('#lowText').value, '');
-    state.pick.idx = 0;
-    renderMemePick();
-  }, 250);
-}
-$('#lowText').addEventListener('input', rematch);
-$('#memeShuffle').addEventListener('click', () => {
-  if (!state.pick.ranked.length) state.pick.ranked = rankMemes($('#lowText').value, '');
-  if (state.pick.none) state.pick.none = false;
-  else state.pick.idx++;
-  renderMemePick();
-});
-$('#memeNone').addEventListener('click', () => {
-  state.pick.none = true;
-  renderMemePick();
-});
-
-function renderCollage() {
-  const ids = MEMES.map((m) => m.id).sort((a, b) => hashStr(a + 'c') - hashStr(b + 'c')).slice(0, 12);
-  $('#collage').innerHTML = ids.map((id) => `<img src="/memes/${id}.webp" alt="" loading="lazy" />`).join('');
-}
-
-function renderLowlights(newId) {
-  const q = state.q.toLowerCase();
-  let list = state.lowlights.filter(
-    (l) => !q || l.text.toLowerCase().includes(q)
-  );
-  const note = $('#searchNote');
-  note.hidden = !q;
-  if (q) note.innerHTML = `${list.length} result${list.length === 1 ? '' : 's'} for <strong>“${esc(state.q)}”</strong> <button type="button" class="link link--btn" id="clearSearch">Clear search</button>`;
-  list = list.slice().sort((a, b) => (state.sort === 'felt' ? b.felt - a.felt : a.ts < b.ts ? 1 : -1));
-  const total = state.lowlights.length;
-  $('#lowGrid').innerHTML = list.length
-    ? list
-        .map((l) => {
-          const idx = total - state.lowlights.indexOf(l);
-          const on = state.felt.has(l.id);
-          const meme = state.memesOn ? memeFor(l) : null;
-          return `<article class="low ${l.id === newId ? 'new' : ''} ${meme ? 'low--img' : ''}">
-            ${memeFigure(meme)}
-            <div class="low__meta"><p class="eyebrow">Anonymous</p><span class="low__date">${fmtDate(l.ts)}</span></div>
-            <p class="low__text">${esc(l.text)}</p>
-            <div class="low__foot">
-              <span class="low__file">Court file no. LL-${String(idx).padStart(3, '0')}</span>
-              <button type="button" class="felt" data-id="${esc(l.id)}" aria-pressed="${on}"><span class="ic">${on ? '♥' : '♡'}</span> I felt that · ${l.felt}</button>
-            </div>
-          </article>`;
-        })
-        .join('')
-    : `<p class="muted">Nothing filed in this practice area yet. Lucky them.</p>`;
-}
-
-$('#lowGrid').addEventListener('click', async (e) => {
-  const b = e.target.closest('.felt');
-  if (!b) return;
-  const id = b.dataset.id;
-  const l = state.lowlights.find((x) => x.id === id);
-  const undo = state.felt.has(id);
-  b.disabled = true;
-  try {
-    const r = await api('lowlights', { body: { action: 'felt', id, undo } });
-    l.felt = r.felt;
-    undo ? state.felt.delete(id) : state.felt.add(id);
-    ls.set('ss_felt', [...state.felt]);
-    renderLowlights();
-  } catch (err) {
-    toast(err.message);
-    b.disabled = false;
-  }
-});
-
-function renderChyron() {
-  const items = state.lowlights.slice(0, 14);
-  if (!items.length) return;
-  const html = items
-    .map((l) => `<span class="chyron__item">${esc(l.text)}</span>`)
-    .join('');
-  const el = $('#chyron');
-  el.innerHTML = html + html; // duplicated for a seamless loop
-  const chars = items.reduce((n, l) => n + l.text.length, 0);
-  el.style.setProperty('--dur', Math.max(60, Math.round(chars / 9)) + 's');
-}
-
-$('#lowText').addEventListener('input', (e) => ($('#lowCount').textContent = e.target.value.length));
-$('#lowForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const msg = $('#lowMsg');
-  const text = $('#lowText').value.trim();
-  if (text.length < 10) return setMsg(msg, 'A little more detail, counsel (10+ characters).', 'err');
-  const btn = $('button[type=submit]', e.target);
-  btn.disabled = true;
-  try {
-    const pick = currentPick();
-    const meme = state.pick.none ? 'none' : pick ? pick.m.id : undefined;
-    const { lowlight } = await api('lowlights', { body: { text, meme } });
-    state.lowlights.unshift(lowlight);
-    state.q = '';
-    $('#lowSearch').value = '';
-    state.sort = 'new';
-    $('#sortSel').value = 'new';
-    $('#lowText').value = '';
-    $('#lowCount').textContent = '0';
-    state.pick = { idx: 0, none: false, ranked: [] };
-    renderMemePick();
-    $('#statLow').textContent = state.lowlights.length;
-      renderLowlights(lowlight.id);
-    renderChyron();
-    setMsg(msg, 'Filed. Your secret is safe with the docket.', 'ok');
-    if (matchMedia('(max-width: 1000px)').matches) $('#lowGrid').scrollIntoView({ behavior: 'smooth' });
-  } catch (err) {
-    setMsg(msg, err.message, 'err');
-  } finally {
-    btn.disabled = false;
-  }
-});
-
 /* ---------------- rules ---------------- */
 function renderAgreement() {
   const A = [
     ['Definitions', [
       ['1.1', '"Gift" means any tangible item, gift card or experience delivered in good faith, excluding any precedent, binder, or highlighter set taken from the supply room.'],
       ['1.2', '"Santa" means the student assigned by the Draw to a Giftee. "Giftee" means the student on the receiving end. Everyone is both. Do not overthink it; you will be tempted to.'],
-      ['1.3', '"Lowlight" means an articling moment that felt like a career-ending event at the time and is now, with the benefit of hindsight, content.'],
     ]],
     ['The wishlist', [
       ['2.1', `Each student shall file a wishlist no later than ${EVENT.wishlistDeadline}. Late filings may be accepted at the organizer's discretion and with a sincere apology.`],
@@ -614,15 +415,10 @@ function renderAgreement() {
       ['4.2', 'Regifting is permitted, provided the original card is removed and the gift is not from a client.'],
       ['4.3', 'Gifts shall be delivered at the exchange. Time is of the essence, unlike your last memo.'],
     ]],
-    ['The lowlight docket', [
-      ['5.1', 'All Lowlights are posted anonymously and without prejudice. Nothing posted shall be used against the poster in any performance review, hireback discussion or group chat.'],
-      ['5.2', 'Posters shall not name or identify clients, matters, colleagues or opposing counsel. We laugh at ourselves, not anyone else.'],
-      ['5.3', 'Clicking "I felt that" constitutes a binding acknowledgment of shared suffering.'],
-    ]],
     ['General', [
-      ['6.1', 'This Agreement is governed by the laws of the North Pole and the federal laws of holiday cheer applicable therein.'],
-      ['6.2', 'This Agreement may be executed in counterparts, by electronic signature, or by nodding enthusiastically at the holiday social.'],
-      ['6.3', 'Nothing in this Agreement constitutes legal advice. Nothing in this Agreement is billable.'],
+      ['5.1', 'This Agreement is governed by the laws of the North Pole and the federal laws of holiday cheer applicable therein.'],
+      ['5.2', 'This Agreement may be executed in counterparts, by electronic signature, or by nodding enthusiastically at the holiday social.'],
+      ['5.3', 'Nothing in this Agreement constitutes legal advice. Nothing in this Agreement is billable.'],
     ]],
   ];
   $('#agreement').innerHTML =
@@ -650,7 +446,6 @@ async function renderAdmin() {
   const s = await adminCall('status');
   const p = $('#adminPanel');
   p.hidden = false;
-  const lows = state.lowlights;
   p.innerHTML = `
     <div class="admin-grid">
       <div class="panel">
@@ -674,12 +469,6 @@ async function renderAdmin() {
             .map((st) => `<tr><td>${esc(st.name)}</td><td>${st.itemCount}</td><td>${s.drawn ? (st.inDraw ? 'Yes' : '<strong>No</strong>') : ''}</td>
               <td><button class="mini" data-a="pin" data-k="${esc(st.key)}">Reset PIN</button><button class="mini" data-a="rm" data-k="${esc(st.key)}">Remove</button></td></tr>`)
             .join('') || '<tr><td colspan="4" class="muted">No filings yet.</td></tr>'}
-        </tbody></table></div>
-      </div>
-      <div class="panel">
-        <h2 class="h3">Moderate the lowlight docket</h2>
-        <div class="table-wrap"><table class="table"><tbody>
-          ${lows.map((l) => `<tr><td>${esc(l.text)}</td><td><button class="mini" data-a="dl" data-k="${esc(l.id)}">Delete</button></td></tr>`).join('')}
         </tbody></table></div>
       </div>
     </div>`;
@@ -719,12 +508,6 @@ $('#adminPanel').addEventListener('click', async (e) => {
       await adminCall('resetPin', { key: k, pin });
       toast('PIN reset. Tell the student their new PIN privately.');
     }
-    if (a === 'dl') {
-      if (!confirmInline(b, 'Confirm?')) return;
-      await adminCall('deleteLowlight', { id: k });
-      state.lowlights = state.lowlights.filter((l) => l.id !== k);
-      renderLowlights(); renderChyron();
-    }
     await loadRegistry();
     await renderAdmin();
     if (a === 'draw' || a === 'redraw' || a === 'drawanyway') toast('Draw complete. Everyone can now open their envelope.');
@@ -743,42 +526,8 @@ function confirmInline(btn, text) {
   return false;
 }
 
-$('#searchBand').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.q = $('#searchInput').value.trim();
-  $('#lowSearch').value = state.q;
-  renderLowlights();
-  location.hash = '#lowlights';
-});
-$('#searchNote').addEventListener('click', (e) => {
-  if (!e.target.closest('#clearSearch')) return;
-  state.q = '';
-  $('#searchInput').value = '';
-  $('#lowSearch').value = '';
-  renderLowlights();
-});
-
-$('#lowText').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-    e.preventDefault();
-    $('#lowForm').requestSubmit();
-  }
-});
-function focusComposer() {
-  $('#lowForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  $('#lowText').focus({ preventScroll: true });
-}
-$('#fab').addEventListener('click', (e) => {
-  e.preventDefault();
-  if (location.hash !== '#lowlights') location.hash = '#lowlights';
-  setTimeout(focusComposer, 60);
-});
-
 /* ---------------- init ---------------- */
 $$('[data-budget]').forEach((el) => (el.textContent = EVENT.budget));
-updateMemeToggle();
-renderMemePick();
-renderCollage();
 setItems();
 renderPrecedents();
 renderAgreement();
@@ -788,4 +537,3 @@ tickCountdown();
 setInterval(tickCountdown, 30000);
 snow();
 loadRegistry();
-loadLowlights();

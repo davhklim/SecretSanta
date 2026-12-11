@@ -19,7 +19,7 @@ function makePairs(keys) {
 }
 
 // All requests need the x-admin-key header to match the ADMIN_KEY env var.
-// POST { action: 'status' | 'draw' | 'undraw' | 'removeStudent' | 'resetPin' | 'deleteLowlight', ... }
+// POST { action: 'status' | 'draw' | 'undraw' | 'removeStudent' | 'resetPin', ... }
 module.exports = route(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   if (!process.env.ADMIN_KEY) return send(res, 500, { error: 'ADMIN_KEY is not set in the environment.' });
@@ -83,11 +83,6 @@ module.exports = route(async (req, res) => {
       await store.hset(KEYS.students, key, JSON.stringify(s));
       return send(res, 200, { ok: true });
     }
-
-    case 'deleteLowlight':
-      await store.hdel(KEYS.lowlights, String(b.id));
-      await store.hdel(KEYS.felt, String(b.id));
-      return send(res, 200, { ok: true });
 
     default:
       return send(res, 400, { error: 'Unknown action.' });

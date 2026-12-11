@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HoHo LLP Secret Santa</title>
-  <meta name="description" content="Wishlists, the Secret Santa draw and an anonymous docket of articling lowlights for the articling class." />
+  <meta name="description" content="Wishlists and the Secret Santa draw for the articling class." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,9 +19,7 @@
     <div class="wrap utility__inner">
       <nav class="utility__links" aria-label="Utility">
         <a href="#rules">Terms of the Agreement</a>
-        <a href="#lowlights">Lowlight docket</a>
         <a href="#admin">Organizer</a>
-        <button type="button" class="utility__lang" id="langBtn">Français</button>
       </nav>
     </div>
   </div>
@@ -39,17 +37,10 @@
         <a href="#home" data-nav="home">Home</a>
         <a href="#wishlist" data-nav="wishlist">Wishlists</a>
         <a href="#giftee" data-nav="giftee">Your Giftee</a>
-        <a href="#lowlights" data-nav="lowlights">Lowlights</a>
         <a href="#rules" data-nav="rules">The Rules</a>
       </nav>
     </div>
   </header>
-
-  <!-- Chyron -->
-  <a class="chyron" href="#lowlights" aria-label="Latest lowlights. Open the lowlight docket">
-    <div class="chyron__label"><span class="dot"></span><span class="txt">Lowlight docket</span> <span class="chyron__live">Live</span></div>
-    <div class="chyron__track"><div class="chyron__items" id="chyron"></div></div>
-  </a>
 
   <main id="main">
 
@@ -82,10 +73,10 @@
           <span class="accent-rule"></span>
           <p class="eyebrow">Featured holiday update</p>
           <h1 class="feature__title">Make your list. Check it twice. Docket it at&nbsp;0.1.</h1>
-          <p class="feature__lede">This year the HoHoHo LLP articling class is doing Secret Santa with full disclosure: tell your Santa exactly what you want, get matched in secret, and file your finest articling lowlights with the court of public opinion. Anonymously. Budget: <strong data-budget>$100 CAD</strong>.</p>
+          <p class="feature__lede">This year the HoHoHo LLP articling class is doing Secret Santa with full disclosure: tell your Santa exactly what you want, get matched in secret, and find out who you are buying for. Budget: <strong data-budget>$100 CAD</strong>.</p>
           <div class="feature__ctas">
-            <a class="btn" href="#wishlist">Submit your wishlist</a>
-            <a class="link" href="#giftee">Find your giftee</a>
+            <a class="btn" href="#wishlist" id="ctaPrimary">Submit your wishlist</a>
+            <a class="link" href="#giftee" id="ctaSecondary">Find your giftee</a>
           </div>
         </div>
         <div class="feature__foot">
@@ -93,23 +84,13 @@
         </div>
       </div>
 
-      <!-- Red search band -->
-      <form class="searchband" id="searchBand" role="search">
-        <div class="wrap searchband__inner">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 16l6 6" stroke="#fff" stroke-width="2"/></svg>
-          <label class="sr" for="searchInput">Search the lowlight docket</label>
-          <input id="searchInput" type="search" placeholder="How can we help you?" autocomplete="off" />
-          <button class="btn btn--outline-light btn--sm" type="submit">Search</button>
-        </div>
-      </form>
-
       <!-- In Focus -->
       <div class="sec sec--mist">
         <div class="wrap">
           <p class="sec__title">In Focus</p>
           <div class="sec__lead">
             <p class="eyebrow">Industry spotlight: articling</p>
-            <h2 class="h2">Three stages. Fewer than a share purchase. More festive than a closing.</h2>
+            <h2 class="h2">Two steps. Fewer than a share purchase. More festive than a closing.</h2>
           </div>
           <div class="steps">
             <a class="step" href="#wishlist">
@@ -126,62 +107,12 @@
               <p>No draw until we hit critical mass: once enough of the <span data-class-size>24</span> wishlists are in, the organizer runs it. Sign in with your PIN to see who you're buying for, and their list.</p>
               <span class="btn btn--sm">Check your assignment</span>
             </a>
-            <a class="step" href="#lowlights">
-              <span class="step__num">03</span>
-              <p class="eyebrow">Without prejudice</p>
-              <h3>Share a lowlight</h3>
-              <p>The redline you accepted. The reply-all. The client you lost. Post it anonymously. Healing begins at 0.1.</p>
-              <span class="btn btn--sm">Read the docket</span>
-            </a>
           </div>
-        </div>
-      </div>
-
-      <!-- Latest Thinking -->
-      <div class="sec">
-        <div class="wrap">
-          <p class="sec__title">Latest Thinking</p>
-          <p class="eyebrow">Featured insights</p>
-          <div class="insights">
-            <article class="insight">
-              <p class="meta"><span>Featured update</span><i></i><span>December 1, 2026</span></p>
-              <h3>The holiday out-of-office: a precedent</h3>
-              <p class="insight__ex">"Thank you for your email. I am out of the office until January 4 with limited access to email, which is to say I will check it 40 times a day and respond to none of it."</p>
-              <details><summary class="link">Read more</summary>
-                <p>Drafting notes: (1) Never promise "no access." Partners can smell it. (2) Name an alternate contact who is also on vacation. (3) Remember to turn it off. See the lowlight docket, January 9 entry.</p>
-              </details>
-            </article>
-            <article class="insight">
-              <p class="meta"><span>Checklist</span><i></i><span>December 4, 2026</span></p>
-              <h3>Gift due diligence: a closing checklist</h3>
-              <p class="insight__ex">Confirm the size. Confirm the colour. Confirm it is not already in the recipient's cart. Obtain an officer's certificate that the gift is, in fact, wanted.</p>
-              <details><summary class="link">Read more</summary>
-                <p>Material adverse change: any gift requiring assembly. Representations and warranties survive the holiday party for 12 months. Gift receipts are a condition precedent, not a nice-to-have.</p>
-              </details>
-            </article>
-            <article class="insight">
-              <p class="meta"><span>Practice note</span><i></i><span>December 8, 2026</span></p>
-              <h3>Billable hours vs. holiday hours: a reconciliation</h3>
-              <p class="insight__ex">Opening gifts: non-billable. Wrapping gifts in the print room: non-billable but deeply suspicious. Explaining to family what articling is: 3.0, written off.</p>
-              <details><summary class="link">Read more</summary>
-                <p>Practice tip: the eggnog-to-docket ratio is inversely proportional to the narrative quality of your time entries. "Reviewed file" is not a narrative. Neither is "festive."</p>
-              </details>
-            </article>
-            <article class="insight">
-              <p class="meta"><span>Report</span><i></i><span>December 10, 2026</span></p>
-              <h3>Secret Santa budgets: a $100 CAD reference</h3>
-              <p class="insight__ex">The threshold for net benefit review of a Secret Santa gift is <span data-budget>$100 CAD</span>. Gifts above it are presumed to be a flex and will be reviewed by the class.</p>
-              <details><summary class="link">Read report</summary>
-                <p>Key findings: shipping counts toward the threshold. Gift wrap does not. Taxes are a grey area, and the class has agreed not to litigate it.</p>
-              </details>
-            </article>
-          </div>
-          <a class="btn btn--outline btn--sm" href="#lowlights">View all lowlights</a>
         </div>
       </div>
 
       <!-- Registry -->
-      <div class="sec sec--mist">
+      <div class="sec">
         <div class="wrap">
           <p class="sec__title">Registry</p>
           <div class="sec__lead">
@@ -194,35 +125,6 @@
         </div>
       </div>
 
-      <!-- Stay Informed band -->
-      <div class="redband">
-        <div class="wrap redband__inner">
-          <div>
-            <p class="eyebrow eyebrow--white">Subscribe</p>
-            <p class="redband__text">Subscribe to Lowlight Insights to stay informed on issues impacting your articling year.</p>
-            <a class="btn btn--white btn--sm" href="#lowlights">Subscribe</a>
-          </div>
-          <p class="sec__title sec__title--white">Stay Informed</p>
-        </div>
-      </div>
-
-      <!-- Industry Accolades -->
-      <div class="sec sec--mist">
-        <div class="wrap">
-          <p class="sec__title">Industry Accolades</p>
-          <p class="eyebrow">Awards and recognition</p>
-          <blockquote class="accolade">
-            <p>The articling class is world-class. Their footnotes are well deserved. Their depth of research seems endless. We have been thoroughly impressed since orientation.</p>
-            <cite>The photocopier on 32</cite>
-          </blockquote>
-          <div class="stats">
-            <div class="stat"><span class="stat__num" id="statFiled">0</span><span class="stat__cap">of <span data-class-size>24</span> wishlists filed with the registry</span></div>
-            <div class="stat"><span class="stat__num">0.1</span><span class="stat__cap">minimum billable unit of holiday cheer</span></div>
-            <div class="stat"><span class="stat__num" id="statLow">0</span><span class="stat__cap">lowlights entered into the record</span></div>
-            <div class="stat"><span class="stat__num">1</span><span class="stat__cap">Santa per student. Conflicts cleared.</span></div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ============ WISHLIST ============ -->
@@ -327,60 +229,6 @@
       </div>
     </section>
 
-    <!-- ============ LOWLIGHTS ============ -->
-    <section class="view" data-view="lowlights" hidden>
-      <div class="page-head page-head--collage page-head--slim">
-        <div class="page-head__collage" id="collage" aria-hidden="true"></div>
-        <div class="wrap">
-          <p class="eyebrow eyebrow--light">Stage 03 · Without prejudice</p>
-          <h1 class="page-title">The articling lowlight docket</h1>
-          <p class="page-lede">A place to anonymously celebrate our lowlights.</p>
-        </div>
-      </div>
-
-      <div class="wrap section">
-        <!-- Composer -->
-        <form class="composer" id="lowForm" aria-labelledby="composerTitle">
-          <div class="composer__main">
-            <label class="composer__label" id="composerTitle" for="lowText">Share a lowlight</label>
-            <textarea id="lowText" rows="3" maxlength="500" required placeholder="What happened? e.g. Got so drunk at the Christmas party I told a partner I would steal his suit if it fit me."></textarea>
-            <div class="composer__bar">
-              <span class="field__hint"><span id="lowCount">0</span>/500 · Ctrl+Enter to post · Nothing identifies you</span>
-              <div class="composer__actions">
-                <p class="form-msg" id="lowMsg" role="status"></p>
-                <button class="btn" type="submit">Post anonymously</button>
-              </div>
-            </div>
-          </div>
-          <div class="composer__meme" id="memePick">
-            <figure class="meme-pick__img" id="memePreview"></figure>
-            <span class="field__hint" id="memeWhy">Start typing and we'll match an exhibit to your story.</span>
-            <div class="composer__memebtns"><button type="button" class="mini" id="memeShuffle">Shuffle exhibit</button><button type="button" class="mini" id="memeNone">No exhibit</button></div>
-          </div>
-        </form>
-
-        <!-- Toolbar -->
-        <div class="toolbar">
-          <label class="toolbar__search">
-            <span class="sr">Search lowlights</span>
-            <input type="search" id="lowSearch" placeholder="Search the docket" autocomplete="off" />
-          </label>
-          <div class="toolbar__right">
-            <button type="button" class="mini" id="memeToggle" aria-pressed="true">Exhibits: on</button>
-            <label class="sort">
-              <span class="sr">Sort</span>
-              <select id="sortSel">
-                <option value="new">Newest first</option>
-                <option value="felt">Most felt</option>
-              </select>
-            </label>
-          </div>
-        </div>
-        <div class="search-note" id="searchNote" hidden></div>
-        <div class="low-grid" id="lowGrid" aria-live="polite"><p class="muted">Retrieving the docket…</p></div>
-      </div>
-    </section>
-
     <!-- ============ RULES ============ -->
     <section class="view" data-view="rules" hidden>
       <div class="page-head page-head--dark">
@@ -401,7 +249,7 @@
         <div class="wrap">
           <p class="eyebrow eyebrow--light">Organizer only</p>
           <h1 class="page-title">Registry office</h1>
-          <p class="page-lede">Run the draw, manage filings and moderate the lowlight docket. You need the organizer key (the ADMIN_KEY set in Vercel).</p>
+          <p class="page-lede">Run the draw and manage filings. You need the organizer key (the ADMIN_KEY set in Vercel).</p>
         </div>
       </div>
       <div class="wrap section">
@@ -434,14 +282,14 @@
     <div class="wrap">
       <div class="footer__grid">
         <div>
-          <p class="footer__tag">Leading the way in articling lowlights for over ten months.</p>
-          <a class="btn btn--outline-light btn--sm" href="#lowlights">Subscribe to our Lowlights</a>
+          <p class="footer__tag">Leading the way in articling gift exchanges for over ten months.</p>
+          <a class="btn btn--outline-light btn--sm" href="#wishlist">File your wishlist</a>
         </div>
         <div>
           <p class="footer__desc">HoHo LLP (obviously, HoHoHo LLP) is not a real law firm, and this site is not affiliated with or endorsed by any real one. It is a Secret Santa for an articling class that has spent more time with the photocopier than with their families this year. Nothing on this site is legal advice, and nothing on this site should be docketed.</p>
           <nav class="footer__links" aria-label="Footer">
             <a href="#rules">Privilege Policy</a><a href="#rules">Disclaimer</a><a href="#rules">Santa Service Terms</a>
-            <a href="#rules">Terms of Use</a><a href="#admin">Organizer</a><a href="#lowlights">Media Contact</a>
+            <a href="#rules">Terms of Use</a><a href="#admin">Organizer</a>
           </nav>
         </div>
       </div>
@@ -452,9 +300,7 @@
     </div>
   </footer>
 
-  <a class="fab" id="fab" href="#lowlights" aria-label="Share a lowlight"><span aria-hidden="true">+</span> Share a lowlight</a>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/memes.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

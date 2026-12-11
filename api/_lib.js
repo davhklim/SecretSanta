@@ -4,9 +4,6 @@ const crypto = require('crypto');
 const KEYS = {
   students: 'ss:students', // hash: key -> JSON student
   draw: 'ss:draw', // string: JSON { drawnAt, pairs: { santaKey: gifteeKey } }
-  lowlights: 'ss:lowlights', // hash: id -> JSON lowlight
-  felt: 'ss:felt', // hash: id -> count
-  seeded: 'ss:seeded', // string flag
 };
 
 /* ---------------- storage ---------------- */
