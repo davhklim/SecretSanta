@@ -253,6 +253,40 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 .footer__links a:hover { text-decoration: underline; }
 .footer__legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 11px; color: #cfcfcf; }
 
+/* ---------- passcode gate: unwrap the present ---------- */
+html.unwrapped .gate { display: none; }
+body.gated { overflow: hidden; }
+.gate { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; color: #fff;
+  background: radial-gradient(circle at 50% 40%, #174c3b 0, var(--green) 55%, var(--green-2) 100%); transition: opacity .6s ease; }
+.gate.is-gone { opacity: 0; pointer-events: none; }
+.gate__inner { width: 100%; max-width: 420px; }
+.gate__eyebrow { margin: 0 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.gate__title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 7vw, 44px); line-height: 1.1; }
+/* passcode + button joined into one bar */
+.gate__form { display: flex; max-width: 320px; margin: 0 auto; border: 1px solid var(--gold); border-radius: 2px; background: #fff; transition: box-shadow .15s; }
+.gate__form:focus-within { box-shadow: 0 0 0 3px rgba(230,195,106,.35); }
+.gate__form input { flex: 1; min-width: 0; border: 0; border-radius: 0; text-align: left; letter-spacing: .04em; color: var(--ink); background: transparent; }
+.gate__form input::placeholder { color: var(--muted); }
+.gate__form input:focus { box-shadow: none; }
+.gate__btn { flex: none; border: 0; padding: 0 22px; background: var(--gold); color: var(--green-2); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .15s; }
+.gate__btn:hover { background: #f0d48a; }
+.gate__btn:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.gate__msg { min-height: 1.6em; margin: 14px 0 0; font-size: 14px; color: var(--gold-soft); }
+.gate.is-open .gate__form, .gate.is-open .gate__msg { opacity: 0; transition: opacity .3s; }
+
+/* the present: same SVG as the home-page art */
+.gift { display: block; width: 190px; height: auto; margin: 28px auto 30px; overflow: visible; }
+.gift__lid, .gift__box { transform-box: fill-box; transform-origin: 50% 100%; }
+.gift.is-wrong { animation: giftNo .4s ease; }
+@keyframes giftNo { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* opening: the lid lifts away, the box settles and the page fades in */
+.gate.is-open .gift__lid { animation: lidOff .8s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes lidOff { to { transform: translateY(-46px) rotate(-5deg); opacity: 0; } }
+.gate.is-open .gift__box { animation: boxOpen .8s .15s ease forwards; }
+@keyframes boxOpen { to { transform: scale(.96); opacity: 0; } }
+
+
 /* ---------- toast ---------- */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--char); color: #fff; padding: 12px 22px; border-radius: 999px; font-size: 13px; max-width: calc(100vw - 32px); transition: all .25s; z-index: 80; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }

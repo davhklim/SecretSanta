@@ -10,8 +10,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script>try { if (/[?&]wrap\b/.test(location.search)) localStorage.removeItem('ss_pass'); else if (localStorage.getItem('ss_pass')) document.documentElement.classList.add('unwrapped'); } catch (_) {}</script>
 </head>
 <body>
+  <!-- Passcode gate: unwrap the present to enter -->
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate__inner">
+      <p class="gate__eyebrow">HoHoHo LLP · Privileged &amp; confidential</p>
+      <h1 class="gate__title" id="gateTitle">Unwrap to enter</h1>
+      <!-- Same present as the home-page illustration; the lid group lifts off when unwrapped -->
+      <svg class="gift" id="gift" viewBox="100 70 200 205" aria-hidden="true">
+        <g class="gift__box">
+          <rect x="120" y="150" width="160" height="120" fill="#b40332"/>
+          <rect x="190" y="150" width="20" height="120" fill="#e6c36a"/>
+        </g>
+        <g class="gift__lid">
+          <rect x="108" y="122" width="184" height="36" fill="#d1063d"/>
+          <rect x="190" y="122" width="20" height="36" fill="#e6c36a"/>
+          <path d="M200 122c-18-40-62-38-50-10 8 18 36 10 50 10zM200 122c18-40 62-38 50-10-8 18-36 10-50 10z" fill="none" stroke="#e6c36a" stroke-width="9" stroke-linejoin="round"/>
+        </g>
+      </svg>
+      <form class="gate__form" id="gateForm" autocomplete="off">
+        <label class="sr" for="gatePass">Passcode</label>
+        <input id="gatePass" type="text" placeholder="Passcode" autocapitalize="off" spellcheck="false" required />
+        <button class="gate__btn" type="submit">Unwrap</button>
+      </form>
+      <p class="gate__msg" id="gateMsg" role="status"></p>
+    </div>
+  </div>
+
   <a class="skip" href="#main">Skip to content</a>
 
   <!-- Utility bar -->

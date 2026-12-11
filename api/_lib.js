@@ -212,8 +212,17 @@ function send(res, status, data) {
 }
 
 // Wraps a handler with storage checks + error handling.
+// Site-wide passcode ("unwrap the present"). Every data route needs it; SITE_PASSCODE in Vercel overrides it.
+const SITE_PASSCODE = String(process.env.SITE_PASSCODE || 'snackroom').trim().toLowerCase();
+function hasPass(req) {
+  let given = req.headers['x-site-pass'] || '';
+  try { given = decodeURIComponent(given); } catch (_) {}
+  return given.trim().toLowerCase() === SITE_PASSCODE;
+}
+
 function route(handler) {
   return async (req, res) => {
+    if (!hasPass(req)) return send(res, 401, { error: 'Unwrap the present first.', gate: true });
     if (!storageReady()) {
       console.error('No Redis connection variables found. See /api/health and the README.');
       return send(res, 503, {

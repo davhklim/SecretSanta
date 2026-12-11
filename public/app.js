@@ -23,11 +23,12 @@ const ls = {
 async function api(path, opts = {}) {
   const res = await fetch('/api/' + path, {
     method: opts.method || (opts.body ? 'POST' : 'GET'),
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    headers: { 'Content-Type': 'application/json', 'x-site-pass': encodeURIComponent(sitePass), ...(opts.headers || {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   let data = {};
   try { data = await res.json(); } catch (_) {}
+  if (res.status === 401 && data.gate && !opts.gateCheck) showGate();
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
@@ -49,6 +50,59 @@ function fmtDate(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 }
+
+/* ---------------- passcode gate ---------------- */
+// Visiting with ?wrap forgets the saved passcode and shows the present again.
+if (/[?&]wrap\b/.test(location.search)) {
+  try { localStorage.removeItem('ss_pass'); } catch (_) {}
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+let sitePass = ls.get('ss_pass', '');
+
+function showGate() {
+  document.documentElement.classList.remove('unwrapped');
+  const g = $('#gate');
+  g.hidden = false;
+  g.classList.remove('is-open', 'is-gone');
+  document.body.classList.add('gated');
+  setTimeout(() => $('#gatePass').focus(), 50);
+}
+
+function hideGate() {
+  const g = $('#gate');
+  g.hidden = true;
+  document.body.classList.remove('gated');
+  document.documentElement.classList.add('unwrapped');
+}
+
+$('#gateForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const tryPass = $('#gatePass').value.trim();
+  if (!tryPass) return;
+  const prev = sitePass;
+  sitePass = tryPass;
+  try {
+    await api('students', { gateCheck: true });
+  } catch (err) {
+    sitePass = prev;
+    const gift = $('#gift');
+    gift.classList.remove('is-wrong'); void gift.offsetWidth; gift.classList.add('is-wrong');
+    $('#gateMsg').textContent = /unwrap/i.test(err.message) ? "That's not it. Hint: where the free food is." : err.message;
+    $('#gatePass').select();
+    return;
+  }
+  ls.set('ss_pass', sitePass);
+  $('#gateMsg').textContent = '';
+  const g = $('#gate');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    hideGate();
+  } else {
+    g.classList.add('is-open');
+    setTimeout(() => g.classList.add('is-gone'), 700);
+    setTimeout(hideGate, 1300);
+  }
+  loadRegistry();
+});
 
 /* ---------------- state ---------------- */
 const state = {
@@ -622,6 +676,8 @@ function confirmInline(btn, text) {
 }
 
 /* ---------------- init ---------------- */
+if (sitePass) hideGate();
+else showGate();
 $$('[data-budget]').forEach((el) => (el.textContent = EVENT.budget));
 setItems();
 renderPrecedents();
