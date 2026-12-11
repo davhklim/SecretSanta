@@ -130,13 +130,19 @@ function storageInfo() {
 
 /* ---------------- helpers ---------------- */
 
-const CLASS_SIZE = Number(process.env.CLASS_SIZE || 24);
-// "Critical mass": the draw stays locked until this many wishlists are filed. Defaults to the whole class.
-const MIN_PARTICIPANTS = Math.max(3, Math.min(CLASS_SIZE, Number(process.env.MIN_PARTICIPANTS || CLASS_SIZE)));
-const ROSTER = (process.env.ROSTER || '')
+// The class list. A ROSTER env var in Vercel (comma-separated) overrides it.
+const DEFAULT_ROSTER = [
+  'Amanda', 'Haben', 'Emma', 'Sam', 'Frank', 'Adriana', 'Flora', 'Charlotte', 'Cameron', 'Sarrah', 'Kate', 'Chloe',
+  'David', 'Jane', 'Gall', 'Ryan', 'Emily', 'Yuval', 'Allie', 'Patrick', 'Betel', 'Rita', 'Sarah', 'Mu Yang',
+];
+const envRoster = (process.env.ROSTER || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
+const ROSTER = envRoster.length ? envRoster : DEFAULT_ROSTER;
+const CLASS_SIZE = Number(process.env.CLASS_SIZE || ROSTER.length);
+// "Critical mass": the draw stays locked until this many wishlists are filed. Defaults to the whole class.
+const MIN_PARTICIPANTS = Math.max(3, Math.min(CLASS_SIZE, Number(process.env.MIN_PARTICIPANTS || CLASS_SIZE)));
 
 function keyFor(name) {
   return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');

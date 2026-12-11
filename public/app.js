@@ -423,7 +423,7 @@ function renderAgreement() {
   ];
   $('#agreement').innerHTML =
     A.map(([h, cl]) => `<h3>${esc(h)}</h3><ol>${cl.map(([n, t]) => `<li><b>${n}</b><span>${esc(t)}</span></li>`).join('')}</ol>`).join('') +
-    `<div class="sig"><div>HoHo LLP (obviously, HoHoHo LLP)<br />Per: The Articling Class, authorized signatories (all 24 of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
+    `<div class="sig"><div>HoHo LLP (obviously, HoHoHo LLP)<br />Per: The Articling Class, authorized signatories (all ${(state.registry && state.registry.classSize) || 24} of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
 }
 
 /* ---------------- admin ---------------- */
@@ -446,12 +446,15 @@ async function renderAdmin() {
   const s = await adminCall('status');
   const p = $('#adminPanel');
   p.hidden = false;
+  const filed = new Set(s.students.map((st) => st.name.toLowerCase()));
+  const missing = ((state.registry && state.registry.roster) || []).filter((n) => !filed.has(n.toLowerCase()));
   p.innerHTML = `
     <div class="admin-grid">
       <div class="panel">
         <div class="panel__head"><h2 class="h3">The draw</h2>${s.drawn ? '<span class="tag tag--ok">Drawn ' + fmtDate(s.drawnAt) + '</span>' : '<span class="tag">Not drawn</span>'}</div>
         <p class="muted">${s.students.length} of ${s.classSize} wishlists on file. The draw unlocks at <strong>${s.minForDraw}</strong> (set <code>MIN_PARTICIPANTS</code> in Vercel to change it). It makes one loop through everyone, so nobody gets themselves and nobody simply swaps. You never see who has whom.</p>
         ${quorumBar(s.students.length, s.minForDraw, s.classSize)}
+        ${missing.length ? `<p class="small"><strong>Not filed yet (${missing.length}):</strong> ${missing.map(esc).join(', ')}</p>` : ''}
         <div class="admin-actions">
           ${s.drawn
             ? `<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`

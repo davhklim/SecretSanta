@@ -18,8 +18,8 @@ There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `pub
    | Name | Required | Value |
    |---|---|---|
    | `ADMIN_KEY` | yes | A long password for the organizer page (`/#admin`) |
-   | `ROSTER` | recommended | Comma-separated class list, e.g. `Jane Doe, John Smith, ...`. Students then pick their name from a dropdown, which avoids typos and duplicates. |
-   | `CLASS_SIZE` | no | Defaults to `24` |
+   | `ROSTER` | no | Comma-separated class list. Overrides the built-in list of 24 names in `api/_lib.js`. Students pick their name from a dropdown. |
+   | `CLASS_SIZE` | no | Defaults to the number of names on the roster |
    | `MIN_PARTICIPANTS` | no | Critical mass: the draw stays locked until this many wishlists are filed. Defaults to the full class (`CLASS_SIZE`). Set it lower, e.g. `22`, if a couple of people are opting out. |
 4. Redeploy so the variables take effect.
 
