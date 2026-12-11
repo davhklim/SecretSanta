@@ -5,7 +5,7 @@ const EVENT = {
   budget: '$100 CAD',
   exchangeDate: '2026-12-17T12:00:00-05:00', // Thursday, Dec 17, 12:00 p.m. Toronto time (EST)
   exchangeLabel: 'Gift exchange at the articling holiday social',
-  wishlistDeadline: 'Monday, December 14',
+  wishlistDeadline: 'Saturday, December 12',
 };
 
 /* ========================================================= */
@@ -52,7 +52,7 @@ function fmtDate(iso) {
 
 /* ---------------- state ---------------- */
 const state = {
-  registry: null, // { classSize, roster, drawn, students }
+  registry: null, // { classSize, minForDraw, roster, drawn, filed }
   adminKey: '',
 };
 
@@ -182,8 +182,7 @@ async function loadRegistry() {
   }
   const r = state.registry;
   $$('[data-class-size]').forEach((el) => (el.textContent = r.classSize));
-  $('#filedList').innerHTML = r.students.map((s) => `<li>${esc(s.name)}</li>`).join('');
-  const n = r.students.length;
+  const n = r.filed;
   const need = Math.max(0, r.minForDraw - n);
   $('#filedNote').innerHTML = (r.drawn
     ? `The draw is done. ${n} Santas have their assignments. Check yours under "Your Giftee."`
@@ -220,9 +219,9 @@ function renderDrawStatus() {
   if (!r) return (el.innerHTML = '');
   el.innerHTML = r.drawn
     ? `<span class="tag tag--ok">Drawn</span><span><strong>The draw has been made.</strong> Sign in below to open your envelope.</span>`
-    : r.students.length < r.minForDraw
-    ? `<span class="tag">Pending</span><span><strong>The draw is locked until ${r.minForDraw} of ${r.classSize} wishlists are in.</strong> ${r.students.length} filed so far. No quorum, no Santa. Status: pending, like your hireback.</span>`
-    : `<span class="tag">Pending</span><span><strong>Quorum reached.</strong> ${r.students.length} of ${r.classSize} filed. Waiting on the organizer to run the draw.</span>`;
+    : r.filed < r.minForDraw
+    ? `<span class="tag">Pending</span><span><strong>The draw is locked until ${r.minForDraw} of ${r.classSize} wishlists are in.</strong> ${r.filed} filed so far. No quorum, no Santa. Status: pending, like your hireback.</span>`
+    : `<span class="tag">Pending</span><span><strong>Quorum reached.</strong> ${r.filed} of ${r.classSize} filed. Waiting on the organizer to run the draw.</span>`;
 }
 
 /* ---------------- wishlist ---------------- */

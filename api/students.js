@@ -35,9 +35,7 @@ module.exports = route(async (req, res) => {
       roster: ROSTER,
       drawn: Boolean(draw),
       drawnAt: draw ? draw.drawnAt : null,
-      students: Object.values(students)
-        .map((s) => ({ name: s.name, itemCount: s.items.length, updatedAt: s.updatedAt }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+      filed: Object.keys(students).length, // a tally only: who has filed is not public
     });
   }
 
