@@ -504,7 +504,7 @@ function renderAgreement() {
     ]],
     ['Consideration', [
       ['4.1', `Gifts shall not exceed ${EVENT.budget}. Spending more is not a flex. It is a breach.`],
-      ['4.2', 'Regifting is permitted, provided the original card is removed and the gift is not from a client.'],
+      ['4.2', 'Regifting is strictly prohibited and constitutes a punishable offence. Any Santa found to have regifted shall, upon conviction by the class, be sentenced to 100 hours of mandatory AI training, to be served consecutively and without the possibility of docketing.'],
       ['4.3', 'Gifts shall be delivered at the exchange. Time is of the essence, unlike your last memo.'],
     ]],
     ['General', [
