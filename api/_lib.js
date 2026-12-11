@@ -10,19 +10,57 @@ const KEYS = {
 };
 
 /* ---------------- storage ---------------- */
+// Works with whichever Redis Vercel connected:
+//  1. Upstash / Vercel KV over REST: *KV_REST_API_URL + *KV_REST_API_TOKEN (any prefix),
+//     or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN.
+//  2. Any Redis over TCP: REDIS_URL / KV_URL (any prefix), e.g. Vercel's "Redis" integration.
+//  3. Local development only: an in-memory store.
 
-const REST_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REST_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+function findEnv(re) {
+  const key = Object.keys(process.env).find((k) => re.test(k) && process.env[k]);
+  return key ? { key, value: process.env[key] } : null;
+}
+
+const restUrl = findEnv(/(^|_)KV_REST_API_URL$/) || findEnv(/UPSTASH_REDIS_REST_URL$/);
+const restToken = restUrl
+  ? findEnv(new RegExp('^' + restUrl.key.replace(/URL$/, 'TOKEN') + '$')) ||
+    findEnv(/(^|_)KV_REST_API_TOKEN$/) || findEnv(/UPSTASH_REDIS_REST_TOKEN$/)
+  : null;
+const tcpUrl = findEnv(/(^|_)REDIS_URL$/) || findEnv(/(^|_)KV_URL$/);
+
+const MODE = restUrl && restToken ? 'rest' : tcpUrl ? 'tcp' : process.env.VERCEL ? 'missing' : 'memory';
+
+let tcpClient;
+function getTcp() {
+  if (!tcpClient) {
+    const { createClient } = require('redis');
+    const c = createClient({
+      url: tcpUrl.value,
+      socket: { connectTimeout: 5000, reconnectStrategy: (n) => (n > 2 ? new Error('Redis unreachable') : 300) },
+    });
+    c.on('error', (e) => console.error('Redis error', e.message));
+    tcpClient = c.connect().then(() => c).catch((e) => {
+      tcpClient = null; // retry on the next request
+      throw e;
+    });
+  }
+  return tcpClient;
+}
 
 async function redis(command) {
-  const r = await fetch(REST_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${REST_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command),
-  });
-  const data = await r.json();
-  if (data.error) throw new Error(data.error);
-  return data.result;
+  const cmd = command.map(String);
+  if (MODE === 'rest') {
+    const r = await fetch(restUrl.value, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${restToken.value}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(cmd),
+    });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    return data.result;
+  }
+  const c = await getTcp();
+  return c.sendCommand(cmd);
 }
 
 // In-memory store for local development only (data is lost on restart).
@@ -33,26 +71,29 @@ function memHash(k) {
 }
 
 function storageReady() {
-  return Boolean(REST_URL && REST_TOKEN) || !process.env.VERCEL;
+  return MODE !== 'missing';
 }
+
+const useRedis = () => MODE === 'rest' || MODE === 'tcp';
 
 const store = {
   async get(k) {
-    if (REST_URL) return redis(['GET', k]);
+    if (useRedis()) return redis(['GET', k]);
     return mem.strings.has(k) ? mem.strings.get(k) : null;
   },
   async set(k, v) {
-    if (REST_URL) return redis(['SET', k, v]);
+    if (useRedis()) return redis(['SET', k, v]);
     mem.strings.set(k, v);
   },
   async del(k) {
-    if (REST_URL) return redis(['DEL', k]);
+    if (useRedis()) return redis(['DEL', k]);
     mem.strings.delete(k);
     mem.hashes.delete(k);
   },
   async hgetall(k) {
-    if (REST_URL) {
+    if (useRedis()) {
       const arr = (await redis(['HGETALL', k])) || [];
+      if (!Array.isArray(arr)) return arr; // some clients already return an object
       const out = {};
       for (let i = 0; i < arr.length; i += 2) out[arr[i]] = arr[i + 1];
       return out;
@@ -60,26 +101,35 @@ const store = {
     return Object.fromEntries(memHash(k));
   },
   async hget(k, f) {
-    if (REST_URL) return redis(['HGET', k, f]);
+    if (useRedis()) return redis(['HGET', k, f]);
     const v = memHash(k).get(f);
     return v === undefined ? null : v;
   },
   async hset(k, f, v) {
-    if (REST_URL) return redis(['HSET', k, f, v]);
+    if (useRedis()) return redis(['HSET', k, f, v]);
     memHash(k).set(f, v);
   },
   async hdel(k, f) {
-    if (REST_URL) return redis(['HDEL', k, f]);
+    if (useRedis()) return redis(['HDEL', k, f]);
     memHash(k).delete(f);
   },
   async hincrby(k, f, n) {
-    if (REST_URL) return redis(['HINCRBY', k, f, n]);
+    if (useRedis()) return Number(await redis(['HINCRBY', k, f, n]));
     const h = memHash(k);
     const v = Number(h.get(f) || 0) + n;
     h.set(f, String(v));
     return v;
   },
 };
+
+// Safe summary for /api/health: which variable names were found, never their values.
+function storageInfo() {
+  return {
+    mode: MODE,
+    using: MODE === 'rest' ? [restUrl.key, restToken.key] : MODE === 'tcp' ? [tcpUrl.key] : [],
+    redisLikeEnvNames: Object.keys(process.env).filter((k) => /REDIS|KV_|UPSTASH/.test(k)).sort(),
+  };
+}
 
 /* ---------------- helpers ---------------- */
 
@@ -157,9 +207,9 @@ function send(res, status, data) {
 function route(handler) {
   return async (req, res) => {
     if (!storageReady()) {
-      return send(res, 500, {
-        error:
-          'Storage is not configured. Add an Upstash Redis database in Vercel (Storage tab) so KV_REST_API_URL and KV_REST_API_TOKEN are set, then redeploy.',
+      console.error('No Redis connection variables found. See /api/health and the README.');
+      return send(res, 503, {
+        error: "The site's database isn't connected yet. Please let the organizer know.",
       });
     }
     try {
@@ -188,4 +238,5 @@ module.exports = {
   body,
   send,
   route,
+  storageInfo,
 };

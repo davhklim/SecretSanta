@@ -11,7 +11,8 @@ There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `pub
 ## Deploy to Vercel
 
 1. Push this folder to a GitHub repo, then in Vercel choose **Add New → Project** and import it. The defaults are fine: `vercel.json` already points the output at `public/`.
-2. In the project, open **Storage → Create / Connect → Upstash (Redis)**, create a free database and connect it to the project. This sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically.
+2. In the project, open **Storage**, create a free **Upstash for Redis** (or **Redis**) database, and click **Connect Project** for this project. Any of the variable names Vercel creates will work: `KV_REST_API_URL`/`KV_REST_API_TOKEN` (with or without a custom prefix), `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, or `REDIS_URL`. **Redeploy afterwards**, because variables only apply to new deployments.
+   - Check it worked by opening `https://<your-site>/api/health`. It should say `"ok": true`. It lists only variable names, never secrets.
 3. Under **Settings → Environment Variables**, add:
    | Name | Required | Value |
    |---|---|---|
