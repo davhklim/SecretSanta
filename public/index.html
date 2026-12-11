@@ -57,105 +57,172 @@
 
     <!-- ============ HOME ============ -->
     <section class="view" data-view="home">
-      <div class="hero">
-        <canvas class="snow" id="snow" aria-hidden="true"></canvas>
-        <div class="wrap hero__inner">
-          <p class="eyebrow eyebrow--light">Holiday spotlight</p>
-          <h1 class="hero__title">Make your list. Check it twice. Docket it at&nbsp;0.1.</h1>
-          <p class="hero__lede">This year the articling class is doing Secret Santa with full disclosure: tell your Santa exactly what you want, get matched in secret, and file your finest articling lowlights with the court of public opinion. Anonymously.</p>
-          <div class="hero__ctas">
-            <a class="btn btn--light" href="#wishlist">Submit your wishlist <span class="arrow">→</span></a>
-            <a class="link link--light" href="#giftee">Find your giftee <span class="arrow">→</span></a>
+      <!-- Featured (Osler-style carousel slide: image left, copy right) -->
+      <div class="wrap feature">
+        <div class="feature__media" aria-hidden="true">
+          <canvas class="snow" id="snow"></canvas>
+          <svg class="feature__art" viewBox="0 0 400 320" role="presentation">
+            <defs>
+              <radialGradient id="glow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2c6b52"/><stop offset="1" stop-color="#0b2a20"/></radialGradient>
+            </defs>
+            <rect width="400" height="320" fill="url(#glow)"/>
+            <g opacity=".12" stroke="#fff" fill="none">
+              <path d="M0 260h400M0 220h400M0 180h400"/>
+            </g>
+            <rect x="120" y="150" width="160" height="120" fill="#b40332"/>
+            <rect x="108" y="122" width="184" height="36" fill="#d1063d"/>
+            <rect x="190" y="122" width="20" height="148" fill="#e6c36a"/>
+            <path d="M200 122c-18-40-62-38-50-10 8 18 36 10 50 10zM200 122c18-40 62-38 50-10-8 18-36 10-50 10z" fill="none" stroke="#e6c36a" stroke-width="9" stroke-linejoin="round"/>
+            <g transform="translate(262 186) rotate(14)">
+              <rect width="78" height="40" rx="3" fill="#f5f0e1"/>
+              <circle cx="10" cy="20" r="4" fill="#0b2a20"/>
+              <text x="44" y="27" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#0b2a20">0.1</text>
+            </g>
+          </svg>
+        </div>
+        <div class="feature__copy">
+          <span class="accent-rule"></span>
+          <p class="eyebrow">Featured holiday update</p>
+          <h1 class="feature__title">Make your list. Check it twice. Docket it at&nbsp;0.1.</h1>
+          <p class="feature__lede">This year the articling class is doing Secret Santa with full disclosure: tell your Santa exactly what you want, get matched in secret, and file your finest articling lowlights with the court of public opinion. Anonymously. Budget: <strong data-budget>$100 CAD</strong>.</p>
+          <div class="feature__ctas">
+            <a class="btn" href="#wishlist">Submit your wishlist</a>
+            <a class="link" href="#giftee">Find your giftee</a>
           </div>
+        </div>
+        <div class="feature__foot">
           <div class="countdown" id="countdown" aria-live="polite"></div>
         </div>
       </div>
 
-      <div class="wrap section">
-        <p class="eyebrow">How it works</p>
-        <h2 class="h2">Three stages. Fewer than a share purchase. More festive than a closing.</h2>
-        <div class="steps">
-          <a class="step" href="#wishlist">
-            <span class="step__num">01</span>
-            <span class="eyebrow">Discovery</span>
-            <h3>File your wishlist</h3>
-            <p>List what you actually want, with links and sizes. Set a secret PIN so you can amend your pleadings later.</p>
-            <span class="link">Submit a list <span class="arrow">→</span></span>
-          </a>
-          <a class="step" href="#giftee">
-            <span class="step__num">02</span>
-            <span class="eyebrow">The draw</span>
-            <h3>Get your assignment</h3>
-            <p>Once all <span data-class-size>24</span> wishlists are in, the organizer runs the draw. Sign in with your PIN to see who you're buying for, and their list.</p>
-            <span class="link">Check your assignment <span class="arrow">→</span></span>
-          </a>
-          <a class="step" href="#lowlights">
-            <span class="step__num">03</span>
-            <span class="eyebrow">Without prejudice</span>
-            <h3>Share a lowlight</h3>
-            <p>The redline you accepted. The reply-all. The client you lost. Post it anonymously. Healing begins at 0.1.</p>
-            <span class="link">Read the docket <span class="arrow">→</span></span>
-          </a>
+      <!-- Red search band -->
+      <form class="searchband" id="searchBand" role="search">
+        <div class="wrap searchband__inner">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 16l6 6" stroke="#fff" stroke-width="2"/></svg>
+          <label class="sr" for="searchInput">Search the lowlight docket</label>
+          <input id="searchInput" type="search" placeholder="How can we help you?" autocomplete="off" />
+          <button class="btn btn--outline-light btn--sm" type="submit">Search</button>
+        </div>
+      </form>
+
+      <!-- In Focus -->
+      <div class="sec sec--mist">
+        <div class="wrap">
+          <p class="sec__title">In Focus</p>
+          <div class="sec__lead">
+            <p class="eyebrow">Industry spotlight: articling</p>
+            <h2 class="h2">Three stages. Fewer than a share purchase. More festive than a closing.</h2>
+          </div>
+          <div class="steps">
+            <a class="step" href="#wishlist">
+              <span class="step__num">01</span>
+              <p class="eyebrow">Discovery</p>
+              <h3>File your wishlist</h3>
+              <p>List what you actually want, with links and sizes, up to <span data-budget>$100 CAD</span>. Set a secret PIN so you can amend your pleadings later.</p>
+              <span class="btn btn--sm">Submit a list</span>
+            </a>
+            <a class="step" href="#giftee">
+              <span class="step__num">02</span>
+              <p class="eyebrow">The draw</p>
+              <h3>Get your assignment</h3>
+              <p>Once all <span data-class-size>24</span> wishlists are in, the organizer runs the draw. Sign in with your PIN to see who you're buying for, and their list.</p>
+              <span class="btn btn--sm">Check your assignment</span>
+            </a>
+            <a class="step" href="#lowlights">
+              <span class="step__num">03</span>
+              <p class="eyebrow">Without prejudice</p>
+              <h3>Share a lowlight</h3>
+              <p>The redline you accepted. The reply-all. The client you lost. Post it anonymously. Healing begins at 0.1.</p>
+              <span class="btn btn--sm">Read the docket</span>
+            </a>
+          </div>
         </div>
       </div>
 
-      <div class="band">
-        <div class="wrap section">
-          <p class="eyebrow">Holiday accolades</p>
-          <h2 class="h2">Recognized by absolutely no one, ranked anyway.</h2>
+      <!-- Latest Thinking -->
+      <div class="sec">
+        <div class="wrap">
+          <p class="sec__title">Latest Thinking</p>
+          <p class="eyebrow">Featured insights</p>
+          <div class="insights">
+            <article class="insight">
+              <p class="meta"><span>Featured update</span><i></i><span>December 1, 2026</span></p>
+              <h3>The holiday out-of-office: a precedent</h3>
+              <p class="insight__ex">"Thank you for your email. I am out of the office until January 4 with limited access to email, which is to say I will check it 40 times a day and respond to none of it."</p>
+              <details><summary class="link">Read more</summary>
+                <p>Drafting notes: (1) Never promise "no access." Partners can smell it. (2) Name an alternate contact who is also on vacation. (3) Remember to turn it off. See the lowlight docket, January 9 entry.</p>
+              </details>
+            </article>
+            <article class="insight">
+              <p class="meta"><span>Checklist</span><i></i><span>December 4, 2026</span></p>
+              <h3>Gift due diligence: a closing checklist</h3>
+              <p class="insight__ex">Confirm the size. Confirm the colour. Confirm it is not already in the recipient's cart. Obtain an officer's certificate that the gift is, in fact, wanted.</p>
+              <details><summary class="link">Read more</summary>
+                <p>Material adverse change: any gift requiring assembly. Representations and warranties survive the holiday party for 12 months. Gift receipts are a condition precedent, not a nice-to-have.</p>
+              </details>
+            </article>
+            <article class="insight">
+              <p class="meta"><span>Practice note</span><i></i><span>December 8, 2026</span></p>
+              <h3>Billable hours vs. holiday hours: a reconciliation</h3>
+              <p class="insight__ex">Opening gifts: non-billable. Wrapping gifts in the print room: non-billable but deeply suspicious. Explaining to family what articling is: 3.0, written off.</p>
+              <details><summary class="link">Read more</summary>
+                <p>Practice tip: the eggnog-to-docket ratio is inversely proportional to the narrative quality of your time entries. "Reviewed file" is not a narrative. Neither is "festive."</p>
+              </details>
+            </article>
+            <article class="insight">
+              <p class="meta"><span>Report</span><i></i><span>December 10, 2026</span></p>
+              <h3>Secret Santa budgets: a $100 CAD reference</h3>
+              <p class="insight__ex">The threshold for net benefit review of a Secret Santa gift is <span data-budget>$100 CAD</span>. Gifts above it are presumed to be a flex and will be reviewed by the class.</p>
+              <details><summary class="link">Read report</summary>
+                <p>Key findings: shipping counts toward the threshold. Gift wrap does not. Taxes are a grey area, and the class has agreed not to litigate it.</p>
+              </details>
+            </article>
+          </div>
+          <a class="btn btn--outline btn--sm" href="#lowlights">View all lowlights</a>
+        </div>
+      </div>
+
+      <!-- Registry -->
+      <div class="sec sec--mist">
+        <div class="wrap">
+          <p class="sec__title">Registry</p>
+          <div class="sec__lead">
+            <p class="eyebrow">Filings to date</p>
+            <h2 class="h2">Who has filed their wishlist</h2>
+          </div>
+          <p class="muted" id="filedNote">Loading the registry…</p>
+          <ul class="chips" id="filedList"></ul>
+          <a class="btn btn--sm" href="#wishlist">File yours</a>
+        </div>
+      </div>
+
+      <!-- Stay Informed band -->
+      <div class="redband">
+        <div class="wrap redband__inner">
+          <div>
+            <p class="eyebrow eyebrow--white">Subscribe</p>
+            <p class="redband__text">Subscribe to Lowlight Insights to stay informed on issues impacting your articling year.</p>
+            <a class="btn btn--white btn--sm" href="#lowlights">Subscribe</a>
+          </div>
+          <p class="sec__title sec__title--white">Stay Informed</p>
+        </div>
+      </div>
+
+      <!-- Industry Accolades -->
+      <div class="sec sec--mist">
+        <div class="wrap">
+          <p class="sec__title">Industry Accolades</p>
+          <p class="eyebrow">Awards and recognition</p>
+          <blockquote class="accolade">
+            <p>The articling class is world-class. Their footnotes are well deserved. Their depth of research seems endless. We have been thoroughly impressed since orientation.</p>
+            <cite>The photocopier on 32</cite>
+          </blockquote>
           <div class="stats">
             <div class="stat"><span class="stat__num" id="statFiled">0</span><span class="stat__cap">of <span data-class-size>24</span> wishlists filed with the registry</span></div>
             <div class="stat"><span class="stat__num">0.1</span><span class="stat__cap">minimum billable unit of holiday cheer</span></div>
             <div class="stat"><span class="stat__num" id="statLow">0</span><span class="stat__cap">lowlights entered into the record</span></div>
             <div class="stat"><span class="stat__num">1</span><span class="stat__cap">Santa per student. Conflicts cleared.</span></div>
           </div>
-        </div>
-      </div>
-
-      <div class="wrap section">
-        <div class="split-head">
-          <div>
-            <p class="eyebrow">Registry</p>
-            <h2 class="h2">Filed so far</h2>
-          </div>
-          <a class="link" href="#wishlist">File yours <span class="arrow">→</span></a>
-        </div>
-        <p class="muted" id="filedNote">Loading the registry…</p>
-        <ul class="chips" id="filedList"></ul>
-      </div>
-
-      <div class="wrap section">
-        <div class="split-head">
-          <div>
-            <p class="eyebrow">Insights</p>
-            <h2 class="h2">Articling insights for the holiday season</h2>
-          </div>
-        </div>
-        <div class="cards">
-          <article class="card">
-            <p class="eyebrow">Precedent</p>
-            <h3>The holiday out-of-office: a precedent</h3>
-            <p class="card__ex">"Thank you for your email. I am out of the office until January 4 with limited access to email, which is to say I will check it 40 times a day and respond to none of it."</p>
-            <details><summary class="link">Read more <span class="arrow">→</span></summary>
-              <p>Drafting notes: (1) Never promise "no access." Partners can smell it. (2) Name an alternate contact who is also on vacation. (3) Remember to turn it off. See the lowlight docket, January 9 entry.</p>
-            </details>
-          </article>
-          <article class="card">
-            <p class="eyebrow">Checklist</p>
-            <h3>Gift due diligence: a closing checklist</h3>
-            <p class="card__ex">Confirm the size. Confirm the colour. Confirm it is not already in the recipient's cart. Obtain an officer's certificate that the gift is, in fact, wanted.</p>
-            <details><summary class="link">Read more <span class="arrow">→</span></summary>
-              <p>Material adverse change: any gift requiring assembly. Representations and warranties survive the holiday party for 12 months. Gift receipts are a condition precedent, not a nice-to-have.</p>
-            </details>
-          </article>
-          <article class="card">
-            <p class="eyebrow">Practice note</p>
-            <h3>Billable hours vs. holiday hours: a reconciliation</h3>
-            <p class="card__ex">Opening gifts: non-billable. Wrapping gifts in the print room: non-billable but deeply suspicious. Explaining to family what articling is: 3.0, written off.</p>
-            <details><summary class="link">Read more <span class="arrow">→</span></summary>
-              <p>Practice tip: the eggnog-to-docket ratio is inversely proportional to the narrative quality of your time entries. "Reviewed file" is not a narrative. Neither is "festive."</p>
-            </details>
-          </article>
         </div>
       </div>
     </section>
@@ -203,7 +270,7 @@
           </label>
 
           <div class="form-foot">
-            <button class="btn" type="submit" id="wishSubmit">File with the registry <span class="arrow">→</span></button>
+            <button class="btn" type="submit" id="wishSubmit">File with the registry</button>
             <p class="form-msg" id="wishMsg" role="status"></p>
           </div>
         </form>
@@ -220,6 +287,7 @@
             <ul class="ticks">
               <li>One filing per student. Your name must match the class list.</li>
               <li>Up to 10 items. Links are optional but strongly encouraged.</li>
+              <li>Budget is <strong data-budget>$100 CAD</strong>. List a few options around that price so your Santa has choices.</li>
               <li>Only your Secret Santa sees your list. The rest of the class only sees that you filed.</li>
               <li>You can amend your list any time, even after the draw. Your Santa always sees the latest version.</li>
             </ul>
@@ -252,7 +320,7 @@
             </label>
           </div>
           <div class="form-foot">
-            <button class="btn" type="submit">Open the envelope <span class="arrow">→</span></button>
+            <button class="btn" type="submit">Open the envelope</button>
             <p class="form-msg" id="revealMsg" role="status"></p>
           </div>
         </form>
@@ -263,7 +331,7 @@
 
     <!-- ============ LOWLIGHTS ============ -->
     <section class="view" data-view="lowlights" hidden>
-      <div class="page-head page-head--red">
+      <div class="page-head">
         <div class="wrap">
           <p class="eyebrow eyebrow--light">Stage 03 · Without prejudice</p>
           <h1 class="page-title">The articling lowlight docket</h1>
@@ -283,6 +351,7 @@
               </select>
             </label>
           </div>
+          <div class="search-note" id="searchNote" hidden></div>
           <div class="low-grid" id="lowGrid"><p class="muted">Retrieving the docket…</p></div>
         </div>
 
@@ -300,7 +369,7 @@
               <select id="lowCat"></select>
             </label>
             <div class="form-foot">
-              <button class="btn btn--red" type="submit">File anonymously <span class="arrow">→</span></button>
+              <button class="btn btn--red" type="submit">File anonymously</button>
               <p class="form-msg" id="lowMsg" role="status"></p>
             </div>
             <p class="muted small">No name, email or IP address is stored with your post.</p>
@@ -311,7 +380,7 @@
 
     <!-- ============ RULES ============ -->
     <section class="view" data-view="rules" hidden>
-      <div class="page-head">
+      <div class="page-head page-head--dark">
         <div class="wrap">
           <p class="eyebrow eyebrow--light">Agreement</p>
           <h1 class="page-title">Secret Santa Agreement</h1>
@@ -325,7 +394,7 @@
 
     <!-- ============ ADMIN ============ -->
     <section class="view" data-view="admin" hidden>
-      <div class="page-head">
+      <div class="page-head page-head--dark">
         <div class="wrap">
           <p class="eyebrow eyebrow--light">Organizer only</p>
           <h1 class="page-title">Registry office</h1>
@@ -339,7 +408,7 @@
             <input type="password" id="adminKey" required />
           </label>
           <div class="form-foot">
-            <button class="btn" type="submit">Enter <span class="arrow">→</span></button>
+            <button class="btn" type="submit">Enter</button>
             <p class="form-msg" id="adminMsg" role="status"></p>
           </div>
         </form>
@@ -349,24 +418,33 @@
   </main>
 
   <!-- Footer -->
+  <div class="ctaband">
+    <div class="wrap ctaband__inner">
+      <p class="ctaband__title">Find out who you're buying for and achieve extraordinary results.</p>
+      <div>
+        <p>We have an undisputed reputation for finding gifts, removing obstacles and providing the presents you need, when you need them. Within <span data-budget>$100 CAD</span>.</p>
+        <a class="btn btn--white btn--sm" href="#giftee">Open your envelope</a>
+      </div>
+    </div>
+  </div>
   <footer class="footer">
     <div class="wrap">
-      <div class="footer__cta">
+      <div class="footer__grid">
         <div>
-          <p class="eyebrow eyebrow--light">Subscribe</p>
-          <p class="footer__ctatext">Want holiday updates? We'll message you on Teams at 11:52 p.m. like everyone else.</p>
+          <p class="footer__tag">Leading the way in articling lowlights for over ten months.</p>
+          <a class="btn btn--outline-light btn--sm" href="#lowlights">Subscribe to our Lowlights</a>
         </div>
-        <a class="btn btn--light" href="#wishlist">File your wishlist <span class="arrow">→</span></a>
+        <div>
+          <p class="footer__desc">Claus, Frost &amp; Holly LLP is not a real law firm. It is a Secret Santa for an articling class that has spent more time with the photocopier than with their families this year. Nothing on this site is legal advice, and nothing on this site should be docketed.</p>
+          <nav class="footer__links" aria-label="Footer">
+            <a href="#rules">Privilege Policy</a><a href="#rules">Disclaimer</a><a href="#rules">Santa Service Terms</a>
+            <a href="#rules">Terms of Use</a><a href="#admin">Organizer</a><a href="#lowlights">Media Contact</a>
+          </nav>
+        </div>
       </div>
-      <p class="footer__tag">Legal advice is billable.<br />Holiday cheer is not.</p>
-      <p class="footer__desc">Claus, Frost &amp; Holly LLP is not a real law firm. It is a Secret Santa for an articling class that has collectively spent more time with the photocopier than with their families this year. Nothing on this site is legal advice, and nothing on this site should be docketed.</p>
-      <p class="footer__offices">The Bullpen <span>|</span> Boardroom 32B <span>|</span> The Print Room <span>|</span> The Registry Counter <span>|</span> The Library Nobody Uses <span>|</span> The North Pole</p>
       <div class="footer__legal">
-        <span>© <span id="year">2026</span> Claus, Frost &amp; Holly LLP</span>
-        <a href="#rules">Terms</a>
-        <a href="#rules">Privilege</a>
-        <a href="#rules">Disclaimer</a>
-        <span>Not billable</span>
+        <span>© <span id="year">2026</span> Claus, Frost &amp; Holly LLP · Unofficial · Not billable</span>
+        <span class="footer__offices">The Bullpen | Boardroom 32B | Print Room | Registry Counter | North Pole</span>
       </div>
     </div>
   </footer>

@@ -56,6 +56,7 @@ const state = {
   lowlights: [],
   categories: [],
   filter: 'All',
+  q: '',
   sort: 'new',
   felt: new Set(ls.get('ss_felt', [])),
   adminKey: '',
@@ -395,7 +396,13 @@ $('#sortSel').addEventListener('change', (e) => {
 });
 
 function renderLowlights(newId) {
-  let list = state.lowlights.filter((l) => state.filter === 'All' || l.category === state.filter);
+  const q = state.q.toLowerCase();
+  let list = state.lowlights.filter(
+    (l) => (state.filter === 'All' || l.category === state.filter) && (!q || l.text.toLowerCase().includes(q))
+  );
+  const note = $('#searchNote');
+  note.hidden = !q;
+  if (q) note.innerHTML = `${list.length} result${list.length === 1 ? '' : 's'} for <strong>“${esc(state.q)}”</strong> <button type="button" class="link link--btn" id="clearSearch">Clear search</button>`;
   list = list.slice().sort((a, b) => (state.sort === 'felt' ? b.felt - a.felt : a.ts < b.ts ? 1 : -1));
   const total = state.lowlights.length;
   $('#lowGrid').innerHTML = list.length
@@ -459,6 +466,7 @@ $('#lowForm').addEventListener('submit', async (e) => {
     const { lowlight } = await api('lowlights', { body: { text, category: $('#lowCat').value } });
     state.lowlights.unshift(lowlight);
     state.filter = 'All';
+    state.q = '';
     state.sort = 'new';
     $('#sortSel').value = 'new';
     $('#lowText').value = '';
@@ -544,7 +552,7 @@ async function renderAdmin() {
         <div class="admin-actions">
           ${s.drawn
             ? `<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
-            : `<button class="btn btn--red" data-a="draw" ${s.students.length < 3 ? 'disabled' : ''}>Run the draw <span class="arrow">→</span></button>`}
+            : `<button class="btn btn--red" data-a="draw" ${s.students.length < 3 ? 'disabled' : ''}>Run the draw</button>`}
         </div>
       </div>
       <div class="panel">
@@ -620,7 +628,23 @@ function confirmInline(btn, text) {
   return false;
 }
 
+$('#searchBand').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.q = $('#searchInput').value.trim();
+  state.filter = 'All';
+  renderFilters();
+  renderLowlights();
+  location.hash = '#lowlights';
+});
+$('#searchNote').addEventListener('click', (e) => {
+  if (!e.target.closest('#clearSearch')) return;
+  state.q = '';
+  $('#searchInput').value = '';
+  renderLowlights();
+});
+
 /* ---------------- init ---------------- */
+$$('[data-budget]').forEach((el) => (el.textContent = EVENT.budget));
 setItems();
 renderPrecedents();
 renderAgreement();
