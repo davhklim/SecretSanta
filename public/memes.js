@@ -103,6 +103,11 @@ window.SEED_MEMES = {
   'seed-5': 'punched', 'seed-6': 'stare', 'seed-7': 'traumatized-cat', 'seed-8': 'uncomfortable',
   'seed-9': 'napoleon-maldini', 'seed-10': 'uncanny', 'seed-11': 'roll-safe', 'seed-12': 'over-shoulder',
   'seed-13': 'squint', 'seed-14': 'gru-plan', 'seed-15': 'boxer-down', 'seed-16': 'because-i-love-it',
-  'seed-17': 'this-is-fine', 'seed-18': 'gods-country', 'seed-19': 'wake-up-neo', 'seed-20': 'masked-party',
+  'seed-17': 'two-buttons', 'seed-18': 'gods-country', 'seed-19': 'wake-up-neo', 'seed-20': 'masked-party',
   'seed-21': 'elle-woods', 'seed-22': 'big-city-grin',
+  'seed-23': 'surprised-pikachu', 'seed-24': 'disaster-girl', 'seed-25': 'monkey-puppet', 'seed-26': 'awesome-bro',
+  'seed-27': 'tiny-selfie', 'seed-28': 'this-is-fine', 'seed-29': 'mocking-spongebob', 'seed-30': 'rings-flex',
+  'seed-31': 'panik-kalm', 'seed-32': 'kermit-tea', 'seed-33': 'distracted', 'seed-34': 'hide-the-pain',
+  'seed-35': 'woman-yelling-cat', 'seed-36': 'dont-stop', 'seed-37': 'evil-kermit', 'seed-38': 'waiting-skeleton',
+  'seed-39': 'sad-pablo',
 };

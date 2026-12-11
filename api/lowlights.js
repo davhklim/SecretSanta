@@ -29,23 +29,48 @@ const SEEDS = [
   ['Email', 'Set my out-of-office for "the holidays." I forgot to turn it off. It replied to the partner on January 9th.'],
 ];
 
-async function ensureSeeded() {
-  if (await store.get(KEYS.seeded)) return;
-  // First seed is the most recent, so it leads the docket and the ticker.
+// Second batch, inspired by the classic junior-lawyer confessions that circulate online.
+// Kept as its own batch so it's added to a database that already has the first batch.
+const SEEDS_V2 = [
+  ['Email', 'Forwarded a brutal critique of another firm\'s memo to two students as a "what not to do" example. Autocomplete picked the recipient. It went to the other firm.'],
+  ['Diligence', 'Nodded confidently when the senior said "just send them the VDR pack." I did not know what that meant. The bidder now has everything. Including our valuations.'],
+  ['Court', 'Showed up to court without my gown. The judge politely could not hear me for twenty minutes. My solution was to talk louder.'],
+  ['Tech', 'Sent a "you are the GOAT" GIF meant for my seatmate to the client on Teams. The client wrote back: "Thank you, that means a lot."'],
+  ['Partners', 'Spent the whole networking reception giving a kind older gentleman tips on surviving the summer program. He chairs the firm.'],
+  ['Other', 'Left the folder of signed originals on top of the recycling bin "just for the night." Facilities was extremely efficient that night.'],
+  ['Drafting', 'Left a margin comment that said "is this argument even real??" and sent the draft to opposing counsel. They agreed it was not.'],
+  ['Billing', 'Docketed 3.4 hours to the wrong client. The wrong client paid it. Accounts receivable has never been more confused.'],
+  ['Court', 'Called the judge "Your Worship" in Superior Court, corrected myself to "Your Majesty," and then simply stopped talking.'],
+  ['Email', 'Asked a senior counsel at another firm for "a quick no-names view" on a niche point. He replied-all to my principal. His firm acts for the other side.'],
+  ['Email', 'Sent the confidential draft to the client with the similar-sounding name. Both clients found it very interesting.'],
+  ['Drafting', 'Misspelled the client\'s name in the closing agenda, every share certificate, and the minute book. Consistently, at least.'],
+  ['Tech', 'Joined my first virtual hearing with my niece\'s kitten filter still on. The first thing I said on the record was "I am not a cat."'],
+  ['Other', 'Couriered the whole file, privileged notes included, to opposing counsel with a two-line cover letter. A senior associate chased the courier van down Bay Street.'],
+  ['Court', 'Won my first motion. Stood up to say thank you and accidentally re-argued it. Lost on costs.'],
+  ['Partners', 'Waited three weeks for feedback on my research memo. It came back with one comment on page one: "See me."'],
+  ['Partners', 'Stayed until 11 p.m. on a Saturday so the partner would see me working. The partner was in Mexico.'],
+];
+
+async function seedBatch(flag, batch, prefix, startIndex, spacingHours, offsetHours) {
+  if (await store.get(flag)) return;
   const now = Date.now();
   await Promise.all(
-    SEEDS.map(([category, text], i) =>
-      store.hset(
-        KEYS.lowlights,
-        `seed-${i + 1}`,
-        JSON.stringify({ id: `seed-${i + 1}`, category, text, ts: new Date(now - (i + 1) * 3600 * 1000 * 7).toISOString(), seed: true })
-      )
-    )
+    batch.map(([category, text], i) => {
+      const id = `${prefix}${startIndex + i}`;
+      const ts = new Date(now - (offsetHours + i * spacingHours) * 3600 * 1000).toISOString();
+      return Promise.all([
+        store.hset(KEYS.lowlights, id, JSON.stringify({ id, category, text, ts, seed: true })),
+        store.hset(KEYS.felt, id, String(2 + ((i * 5 + startIndex) % 19))),
+      ]);
+    })
   );
-  await Promise.all(
-    SEEDS.map((_, i) => store.hset(KEYS.felt, `seed-${i + 1}`, String(3 + ((i * 7) % 17))))
-  );
-  await store.set(KEYS.seeded, '1');
+  await store.set(flag, '1');
+}
+
+async function ensureSeeded() {
+  // First seed of each batch is the most recent, so it leads the docket and the ticker.
+  await seedBatch(KEYS.seeded, SEEDS, 'seed-', 1, 7, 7);
+  await seedBatch(KEYS.seeded + ':v2', SEEDS_V2, 'seed-', SEEDS.length + 1, 9, 2);
 }
 
 module.exports = route(async (req, res) => {
