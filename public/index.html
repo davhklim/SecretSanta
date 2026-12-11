@@ -53,8 +53,50 @@
           <svg class="feature__art" viewBox="0 0 400 320" role="presentation">
             <defs>
               <radialGradient id="glow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2c6b52"/><stop offset="1" stop-color="#0b2a20"/></radialGradient>
+              <pattern id="win" width="6" height="8" patternUnits="userSpaceOnUse"><rect x="1.5" y="2" width="3" height="3.5" fill="#e6c36a" opacity=".45"/></pattern>
+              <pattern id="winDim" width="7" height="9" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="3" height="4" fill="#e6c36a" opacity=".22"/></pattern>
             </defs>
             <rect width="400" height="320" fill="url(#glow)"/>
+            <!-- Toronto skyline: low buildings, the CN Tower (left) and First Canadian Place (right) -->
+            <g fill="#133f31">
+              <rect x="14" y="214" width="26" height="56"/>
+              <rect x="82" y="176" width="30" height="94"/>
+              <rect x="288" y="150" width="30" height="120"/>
+              <rect x="366" y="196" width="28" height="74"/>
+            </g>
+            <g fill="url(#winDim)">
+              <rect x="14" y="214" width="26" height="56"/>
+              <rect x="82" y="176" width="30" height="94"/>
+              <rect x="288" y="150" width="30" height="120"/>
+              <rect x="366" y="196" width="28" height="74"/>
+            </g>
+            <g fill="#2a6853">
+              <polygon points="54,270 70,270 64.4,104 59.6,104"/>
+              <rect x="60.6" y="58" width="2.8" height="36"/>
+              <rect x="47" y="91" width="30" height="9" rx="4.5"/>
+              <rect x="51" y="99" width="22" height="7" rx="3.5"/>
+              <rect x="57.5" y="53" width="9" height="6" rx="2"/>
+              <polygon points="61,54 63,54 62.4,13 61.6,13"/>
+            </g>
+            <rect x="49" y="94.5" width="26" height="1.8" fill="#e6c36a" opacity=".7">
+              <animate attributeName="opacity" values=".35;.85;.35" dur="4s" repeatCount="indefinite"/>
+            </rect>
+            <circle cx="62" cy="13" r="2.2" fill="#ff4d6d">
+              <animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/>
+            </circle>
+            <g>
+              <rect x="320" y="56" width="5" height="214" fill="#245a48"/>
+              <rect x="359" y="56" width="5" height="214" fill="#245a48"/>
+              <rect x="325" y="48" width="34" height="222" fill="#2e6a56"/>
+              <rect x="325" y="48" width="34" height="222" fill="url(#win)"/>
+              <rect x="325" y="48" width="34" height="3" fill="#6fb3e0" opacity=".8">
+                <animate attributeName="opacity" values=".4;.95;.4" dur="5s" repeatCount="indefinite"/>
+              </rect>
+              <rect x="331.5" y="90" width="3" height="3.5" fill="#fff3c4"><animate attributeName="opacity" values="0;1;1;0" dur="3.2s" repeatCount="indefinite"/></rect>
+              <rect x="343.5" y="122" width="3" height="3.5" fill="#fff3c4"><animate attributeName="opacity" values="1;0;1" dur="2.6s" begin="0.8s" repeatCount="indefinite"/></rect>
+              <rect x="337.5" y="162" width="3" height="3.5" fill="#fff3c4"><animate attributeName="opacity" values="0;1;0" dur="3.8s" begin="1.4s" repeatCount="indefinite"/></rect>
+              <rect x="349.5" y="74" width="3" height="3.5" fill="#fff3c4"><animate attributeName="opacity" values="1;0;0;1" dur="4.4s" begin="0.3s" repeatCount="indefinite"/></rect>
+            </g>
             <g opacity=".12" stroke="#fff" fill="none">
               <path d="M0 260h400M0 220h400M0 180h400"/>
             </g>
