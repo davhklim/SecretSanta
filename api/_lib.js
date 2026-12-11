@@ -167,12 +167,16 @@ function checkPin(student, pin) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Strips stray spaces and invisible characters that sneak in when a key is copied and pasted.
+const cleanKey = (s) => String(s || '').normalize('NFKC').replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '');
+
 function isAdmin(req) {
-  const key = process.env.ADMIN_KEY;
-  const given = req.headers['x-admin-key'] || '';
+  const key = cleanKey(process.env.ADMIN_KEY);
   if (!key) return false;
-  const a = Buffer.from(String(given));
-  const b = Buffer.from(String(key));
+  let given = req.headers['x-admin-key'] || '';
+  try { given = decodeURIComponent(given); } catch (_) {}
+  const a = Buffer.from(cleanKey(given));
+  const b = Buffer.from(key);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 

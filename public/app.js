@@ -428,7 +428,7 @@ function renderAgreement() {
 
 /* ---------------- admin ---------------- */
 async function adminCall(action, extra = {}) {
-  return api('admin', { body: { action, ...extra }, headers: { 'x-admin-key': state.adminKey } });
+  return api('admin', { body: { action, ...extra }, headers: { 'x-admin-key': encodeURIComponent(state.adminKey.trim()) } });
 }
 
 $('#adminLogin').addEventListener('submit', async (e) => {
@@ -452,7 +452,7 @@ async function renderAdmin() {
     <div class="admin-grid">
       <div class="panel">
         <div class="panel__head"><h2 class="h3">The draw</h2>${s.drawn ? '<span class="tag tag--ok">Drawn ' + fmtDate(s.drawnAt) + '</span>' : '<span class="tag">Not drawn</span>'}</div>
-        <p class="muted">${s.students.length} of ${s.classSize} wishlists on file. The draw unlocks at <strong>${s.minForDraw}</strong> (set <code>MIN_PARTICIPANTS</code> in Vercel to change it). It makes one loop through everyone, so nobody gets themselves and nobody simply swaps. You never see who has whom.</p>
+        <p class="muted">${s.students.length} of ${s.classSize} wishlists on file. The draw unlocks at <strong>${s.minForDraw}</strong>.</p>
         ${quorumBar(s.students.length, s.minForDraw, s.classSize)}
         ${missing.length ? `<p class="small"><strong>Not filed yet (${missing.length}):</strong> ${missing.map(esc).join(', ')}</p>` : ''}
         <div class="admin-actions">
