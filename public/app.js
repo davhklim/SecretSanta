@@ -165,16 +165,29 @@ async function loadRegistry() {
   $$('[data-class-size]').forEach((el) => (el.textContent = r.classSize));
   $('#statFiled').textContent = r.students.length;
   $('#filedList').innerHTML = r.students.map((s) => `<li>${esc(s.name)}</li>`).join('');
-  const left = Math.max(0, r.classSize - r.students.length);
-  $('#filedNote').textContent = r.drawn
-    ? `The draw is done. ${r.students.length} Santas have their assignments. Check yours under "Your Giftee."`
-    : r.students.length === 0
+  const n = r.students.length;
+  const need = Math.max(0, r.minForDraw - n);
+  $('#filedNote').innerHTML = (r.drawn
+    ? `The draw is done. ${n} Santas have their assignments. Check yours under "Your Giftee."`
+    : n === 0
     ? 'Nobody has filed yet. Be the first. Partners love initiative.'
-    : left === 0
-    ? `All ${r.classSize} wishlists are in. Waiting on the organizer to run the draw.`
-    : `${r.students.length} filed, ${left} outstanding. Wishlist deadline: ${EVENT.wishlistDeadline}. Extensions will not be granted on consent.`;
+    : need === 0
+    ? `Quorum reached: ${n} of ${r.classSize} filed. The organizer can now run the draw.`
+    : `${n} of ${r.classSize} filed. The draw unlocks at ${r.minForDraw}, so we need ${need} more. Nudge a classmate. Wishlist deadline: ${EVENT.wishlistDeadline}.`)
+    + quorumBar(n, r.minForDraw, r.classSize);
   renderNameControls();
   renderDrawStatus();
+  renderAgreement();
+}
+
+// Progress toward "critical mass": the draw stays locked until minForDraw wishlists are filed.
+function quorumBar(n, min, size) {
+  const pct = Math.min(100, Math.round((n / size) * 100));
+  const mark = Math.round((min / size) * 100);
+  return `<span class="quorum" role="progressbar" aria-valuemin="0" aria-valuemax="${size}" aria-valuenow="${n}" aria-label="${n} of ${size} wishlists filed">
+    <span class="quorum__fill ${n >= min ? 'is-met' : ''}" style="width:${pct}%"></span>
+    ${min < size ? `<span class="quorum__mark" style="left:${mark}%" title="Draw unlocks at ${min}"></span>` : ''}
+  </span>`;
 }
 
 function renderDrawStatus() {
@@ -183,7 +196,9 @@ function renderDrawStatus() {
   if (!r) return (el.innerHTML = '');
   el.innerHTML = r.drawn
     ? `<span class="tag tag--ok">Drawn</span><span><strong>The draw has been made.</strong> Sign in below to open your envelope.</span>`
-    : `<span class="tag">Pending</span><span><strong>The draw hasn't happened yet.</strong> ${r.students.length}/${r.classSize} wishlists filed. Status: pending, like your call to the bar.</span>`;
+    : r.students.length < r.minForDraw
+    ? `<span class="tag">Pending</span><span><strong>The draw is locked until ${r.minForDraw} of ${r.classSize} wishlists are in.</strong> ${r.students.length} filed so far. No quorum, no Santa. Status: pending, like your call to the bar.</span>`
+    : `<span class="tag">Pending</span><span><strong>Quorum reached.</strong> ${r.students.length} of ${r.classSize} filed. Waiting on the organizer to run the draw.</span>`;
 }
 
 /* ---------------- wishlist ---------------- */
@@ -589,7 +604,8 @@ function renderAgreement() {
       ['2.3', 'Each Giftee represents and warrants that the items on their list are actually wanted, and not listed purely to seem interesting.'],
     ]],
     ['The draw', [
-      ['3.1', 'The Draw is conducted by randomized algorithm in a single loop. No student shall draw themselves, and no two students shall simply swap gifts.'],
+      ['3.1', `Quorum. The Draw shall not be held until at least ${(state.registry && state.registry.minForDraw) || 24} wishlists have been filed. A Secret Santa among four people is just a group chat with extra steps.`],
+      ['3.1A', 'The Draw is conducted by randomized algorithm in a single loop. No student shall draw themselves, and no two students shall simply swap gifts.'],
       ['3.2', 'Assignments are privileged and confidential. Waiver occurs only by voluntary disclosure, typically after the second eggnog.'],
       ['3.3', 'Conflicts have been cleared. If you believe you have a conflict, you do not. Buy the gift.'],
     ]],
@@ -611,7 +627,7 @@ function renderAgreement() {
   ];
   $('#agreement').innerHTML =
     A.map(([h, cl]) => `<h3>${esc(h)}</h3><ol>${cl.map(([n, t]) => `<li><b>${n}</b><span>${esc(t)}</span></li>`).join('')}</ol>`).join('') +
-    `<div class="sig"><div>Per: The Articling Class<br />Authorized signatory (all 24 of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
+    `<div class="sig"><div>HoHo LLP (obviously, HoHoHo LLP)<br />Per: The Articling Class, authorized signatories (all 24 of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
 }
 
 /* ---------------- admin ---------------- */
@@ -639,11 +655,15 @@ async function renderAdmin() {
     <div class="admin-grid">
       <div class="panel">
         <div class="panel__head"><h2 class="h3">The draw</h2>${s.drawn ? '<span class="tag tag--ok">Drawn ' + fmtDate(s.drawnAt) + '</span>' : '<span class="tag">Not drawn</span>'}</div>
-        <p class="muted">${s.students.length} wishlists on file. The draw makes one loop through everyone, so nobody gets themselves and nobody simply swaps. You never see who has whom.</p>
+        <p class="muted">${s.students.length} of ${s.classSize} wishlists on file. The draw unlocks at <strong>${s.minForDraw}</strong> (set <code>MIN_PARTICIPANTS</code> in Vercel to change it). It makes one loop through everyone, so nobody gets themselves and nobody simply swaps. You never see who has whom.</p>
+        ${quorumBar(s.students.length, s.minForDraw, s.classSize)}
         <div class="admin-actions">
           ${s.drawn
             ? `<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
-            : `<button class="btn btn--red" data-a="draw" ${s.students.length < 3 ? 'disabled' : ''}>Run the draw</button>`}
+            : s.students.length >= s.minForDraw
+            ? `<button class="btn btn--red" data-a="draw">Run the draw</button>`
+            : `<button class="btn btn--red" disabled>Locked: ${s.minForDraw - s.students.length} more needed</button>${
+                s.students.length >= 3 ? `<button class="btn btn--ghost" data-a="drawanyway">Draw anyway with ${s.students.length} (not recommended)</button>` : ''}`}
         </div>
       </div>
       <div class="panel">
@@ -671,9 +691,13 @@ $('#adminPanel').addEventListener('click', async (e) => {
   const a = b.dataset.a, k = b.dataset.k;
   try {
     if (a === 'draw') await adminCall('draw');
+    if (a === 'drawanyway') {
+      if (!confirmInline(b, 'Click again: late filers will be left out.')) return;
+      await adminCall('draw', { override: true });
+    }
     if (a === 'redraw') {
       if (!confirmInline(b, 'Click again to confirm. Everyone gets a new giftee.')) return;
-      await adminCall('draw', { force: true });
+      await adminCall('draw', { force: true, override: true });
     }
     if (a === 'undraw') {
       if (!confirmInline(b, 'Click again to confirm undo.')) return;
@@ -703,7 +727,7 @@ $('#adminPanel').addEventListener('click', async (e) => {
     }
     await loadRegistry();
     await renderAdmin();
-    if (a === 'draw' || a === 'redraw') toast('Draw complete. Everyone can now open their envelope.');
+    if (a === 'draw' || a === 'redraw' || a === 'drawanyway') toast('Draw complete. Everyone can now open their envelope.');
   } catch (err) {
     toast(err.message);
   }

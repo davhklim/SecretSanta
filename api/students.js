@@ -1,5 +1,5 @@
 const {
-  KEYS, store, CLASS_SIZE, ROSTER, keyFor, cleanText, hashPin, newSalt, checkPin,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, ROSTER, keyFor, cleanText, hashPin, newSalt, checkPin,
   getStudents, getDraw, body, send, route,
 } = require('./_lib');
 
@@ -31,6 +31,7 @@ module.exports = route(async (req, res) => {
     const draw = await getDraw();
     return send(res, 200, {
       classSize: CLASS_SIZE,
+      minForDraw: MIN_PARTICIPANTS,
       roster: ROSTER,
       drawn: Boolean(draw),
       drawnAt: draw ? draw.drawnAt : null,

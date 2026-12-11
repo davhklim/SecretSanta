@@ -84,6 +84,8 @@ const store = {
 /* ---------------- helpers ---------------- */
 
 const CLASS_SIZE = Number(process.env.CLASS_SIZE || 24);
+// "Critical mass": the draw stays locked until this many wishlists are filed. Defaults to the whole class.
+const MIN_PARTICIPANTS = Math.max(3, Math.min(CLASS_SIZE, Number(process.env.MIN_PARTICIPANTS || CLASS_SIZE)));
 const ROSTER = (process.env.ROSTER || '')
   .split(',')
   .map((s) => s.trim())
@@ -173,6 +175,7 @@ module.exports = {
   KEYS,
   store,
   CLASS_SIZE,
+  MIN_PARTICIPANTS,
   ROSTER,
   keyFor,
   cleanText,

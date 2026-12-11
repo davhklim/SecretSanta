@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const {
-  KEYS, store, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, body, send, route,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, body, send, route,
 } = require('./_lib');
 
 // Builds one big gift-giving loop: A -> B -> C -> ... -> A.
@@ -34,6 +34,8 @@ module.exports = route(async (req, res) => {
       return send(res, 200, {
         drawn: Boolean(draw),
         drawnAt: draw ? draw.drawnAt : null,
+        classSize: CLASS_SIZE,
+        minForDraw: MIN_PARTICIPANTS,
         students: Object.entries(students).map(([key, s]) => ({
           key,
           name: s.name,
@@ -45,6 +47,11 @@ module.exports = route(async (req, res) => {
     case 'draw': {
       const keys = Object.keys(students);
       if (keys.length < 3) return send(res, 400, { error: 'You need at least 3 people for a draw.' });
+      if (keys.length < MIN_PARTICIPANTS && !b.override) {
+        return send(res, 409, {
+          error: `Quorum not met: ${keys.length} of ${CLASS_SIZE} filed. The draw unlocks at ${MIN_PARTICIPANTS}.`,
+        });
+      }
       if (draw && !b.force) return send(res, 409, { error: 'A draw already exists. Undo it first or confirm a re-draw.' });
       const next = { drawnAt: new Date().toISOString(), pairs: makePairs(keys) };
       await store.set(KEYS.draw, JSON.stringify(next));

@@ -1,4 +1,4 @@
-# Articling Class Secret Santa
+# HoHo LLP Secret Santa (obviously, HoHoHo LLP)
 
 A Christmas site for the articling class, styled like a law-firm website, with three parts:
 
@@ -18,6 +18,7 @@ There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `pub
    | `ADMIN_KEY` | yes | A long password for the organizer page (`/#admin`) |
    | `ROSTER` | recommended | Comma-separated class list, e.g. `Jane Doe, John Smith, ...`. Students then pick their name from a dropdown, which avoids typos and duplicates. |
    | `CLASS_SIZE` | no | Defaults to `24` |
+   | `MIN_PARTICIPANTS` | no | Critical mass: the draw stays locked until this many wishlists are filed. Defaults to the full class (`CLASS_SIZE`). Set it lower, e.g. `22`, if a couple of people are opting out. |
 4. Redeploy so the variables take effect.
 
 ## Customize
@@ -37,7 +38,7 @@ The raw `images/` folder isn't committed.
 ## Running the draw
 
 1. Go to `https://<your-site>/#admin` and enter `ADMIN_KEY`.
-2. Once everyone has filed, click **Run the draw**. Everyone can then open their envelope under **Your Giftee**.
+2. The draw button stays locked until `MIN_PARTICIPANTS` wishlists are filed (all 24 by default), and the home and giftee pages show the progress. Once quorum is reached, click **Run the draw**. If someone never files, there's a deliberate two-click **Draw anyway** option. Everyone can then open their envelope under **Your Giftee**.
 3. From the same page you can reset a forgotten PIN, remove a filing, undo or re-run the draw, and delete lowlights.
 
 New sign-ups are blocked after the draw. To add a late student, undo the draw, have them file, and run it again. Everyone gets a new giftee when you do this.
