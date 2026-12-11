@@ -127,17 +127,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .step:hover h3 { color: var(--red); }
 
 /* Registry chips */
-/* Name picker: Christmas-coloured buttons */
-.field-row .field--names { grid-column: 1 / -1; }
-.namepick { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
-.namepick__btn { --c: var(--red); --t: #fbe9ee; position: relative; padding: 9px 10px; border: 1.5px solid var(--c); border-radius: 999px; background: var(--t); color: var(--c); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, transform .15s; }
-.namepick__btn:nth-child(3n+2) { --c: var(--green); --t: #e3efe9; }
-.namepick__btn:nth-child(3n) { --c: #8a6a12; --t: var(--gold-soft); }
-.namepick__btn:hover { transform: translateY(-1px); }
-.namepick__btn[aria-checked="true"] { background: var(--c); color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c); }
-.namepick__btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
-.namepick__ok { margin-left: 5px; font-size: 12px; }
-.namepick + .field__hint { margin-top: 2px; }
 .chips { list-style: none; padding: 0; margin: 16px 0 28px; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { padding: 6px 14px; background: var(--red); color: #fff; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }
 .chips li::before { content: '\2605'; font-size: 10px; color: var(--gold); }
