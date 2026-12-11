@@ -128,8 +128,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Registry chips */
 .chips { list-style: none; padding: 0; margin: 16px 0 28px; display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { padding: 6px 14px; background: #fff; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
-.chips li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.chips li { padding: 6px 14px; background: var(--red); color: #fff; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }
+.chips li::before { content: '\2605'; font-size: 10px; color: var(--gold); }
+.chips li:nth-child(3n+2) { background: var(--green); }
+.chips li:nth-child(3n) { background: var(--gold); color: var(--green-2); }
+.chips li:nth-child(3n)::before { color: var(--red); }
 
 /* ---------- inner page heads ---------- */
 .page-head { background: var(--red); color: #fff; padding: 64px 0 56px; position: relative; overflow: hidden; }
