@@ -4,7 +4,7 @@ A Christmas site for the articling class, styled like a law-firm website, with t
 
 1. **Wishlists**: each student files up to 10 items (with links and sizes) and a secret PIN.
 2. **The draw**: the organizer runs one random loop through everyone, so nobody gets themselves and nobody simply swaps. Each student signs in with name + PIN to see their giftee and that person's list.
-3. **Lowlight docket**: anonymous articling lowlights with "I felt that" reactions and a live ticker. Each one shows a reaction meme. It starts with 32 sample entries, which the organizer can delete. A floating **Share a lowlight** button on every page jumps straight to the posting box.
+3. **Lowlight docket**: anonymous articling lowlights with "I felt that" reactions and a live ticker. Each one shows a reaction meme. It starts with 33 sample entries, which the organizer can delete. A floating **Share a lowlight** button on every page jumps straight to the posting box.
 
 There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `public/` plus Vercel serverless functions in `api/`, with data stored in Upstash Redis.
 
