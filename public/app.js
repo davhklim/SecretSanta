@@ -505,7 +505,7 @@ function renderAgreement() {
   ];
   $('#agreement').innerHTML =
     A.map(([h, cl]) => `<h3>${esc(h)}</h3><ol>${cl.map(([n, t]) => `<li><b>${n}</b><span>${esc(t)}</span></li>`).join('')}</ol>`).join('') +
-    `<div class="sig"><div>HoHo LLP (obviously, HoHoHo LLP)<br />Per: The Articling Class, authorized signatories (all ${(state.registry && state.registry.classSize) || 24} of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
+    `<div class="sig"><div>HoHoHo LLP<br />Per: The Articling Class, authorized signatories (all ${(state.registry && state.registry.classSize) || 24} of us)</div><div>Per: Santa Claus<br />I have authority to bind the North Pole</div></div>`;
 }
 
 /* ---------------- admin ---------------- */

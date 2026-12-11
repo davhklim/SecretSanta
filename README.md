@@ -1,4 +1,4 @@
-# HoHo LLP Secret Santa (obviously, HoHoHo LLP)
+# HoHoHo LLP Secret Santa
 
 A Christmas site for the articling class, styled like a law-firm website, with two parts:
 
