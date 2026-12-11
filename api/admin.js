@@ -55,11 +55,13 @@ module.exports = route(async (req, res) => {
       if (draw && !b.force) return send(res, 409, { error: 'A draw already exists. Undo it first or confirm a re-draw.' });
       const next = { drawnAt: new Date().toISOString(), pairs: makePairs(keys) };
       await store.set(KEYS.draw, JSON.stringify(next));
+      await store.del(KEYS.questions); // new pairs, fresh threads
       return send(res, 200, { ok: true, count: keys.length });
     }
 
     case 'undraw':
       await store.del(KEYS.draw);
+      await store.del(KEYS.questions);
       return send(res, 200, { ok: true });
 
     case 'removeStudent': {

@@ -385,11 +385,93 @@ $('#revealForm').addEventListener('submit', async (e) => {
           ${g.note ? `<p class="eyebrow">Notes for Santa</p><p class="santa-note">${esc(g.note)}</p>` : ''}
           <p class="envelope__foot">Budget: ${esc(EVENT.budget)}. List last amended ${fmtDate(g.updatedAt)}; check back, it may change. Do not forward, reply-all or discuss in the bullpen.</p>
         </div>
-      </article>`;
+      </article>
+      <div class="qa" id="qa"><p class="muted">Loading questions…</p></div>`;
+    state.me = { name, pin, giftee: g.name };
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    loadQA();
   } catch (err) {
     setMsg(msg, err.message, 'err');
   }
+});
+
+/* ---------------- anonymous questions ---------------- */
+async function qaCall(action, extra = {}) {
+  const r = await api('questions', { body: { name: state.me.name, pin: state.me.pin, action, ...extra } });
+  renderQA(r);
+  return r;
+}
+
+async function loadQA() {
+  try {
+    const r = await qaCall('list');
+    const open = r.received.filter((t) => !t.a).length;
+    if (open) toast(`Your Secret Santa asked you ${open} question${open === 1 ? '' : 's'}. Scroll down to answer.`);
+  } catch (err) {
+    $('#qa').innerHTML = `<p class="muted">${esc(err.message)}</p>`;
+  }
+}
+
+function renderQA(r) {
+  const el = $('#qa');
+  if (!el) return;
+  const g = esc(state.me.giftee);
+  el.innerHTML = `
+    <div class="panel qa__panel">
+      <p class="eyebrow">Interrogatories</p>
+      <h3 class="h3">Ask ${g} a question</h3>
+      <p class="muted small">${g} sees the question but never who asked. Sizes, colours, "do you already own this?"</p>
+      <form class="qa__ask" id="askForm">
+        <textarea id="askText" rows="2" maxlength="300" placeholder="e.g. Are you more of a tea or a coffee person?"></textarea>
+        <button class="btn" type="submit">Ask anonymously</button>
+      </form>
+      <ol class="qa__list">${r.asked.length ? r.asked.slice().reverse().map((t) => `
+        <li><p class="qa__q">${esc(t.q)}</p>${t.a
+          ? `<p class="qa__a"><span>${g}:</span> ${esc(t.a)}</p>`
+          : '<p class="qa__wait">Awaiting reply</p>'}</li>`).join('') : '<li class="muted small">No questions asked yet.</li>'}</ol>
+    </div>
+    <div class="panel qa__panel">
+      <p class="eyebrow">Received</p>
+      <h3 class="h3">Questions from your Secret Santa</h3>
+      <p class="muted small">Your Santa only sees your answer. Answer in time for them to shop.</p>
+      <ol class="qa__list">${r.received.length ? r.received.slice().reverse().map((t) => `
+        <li><p class="qa__q">${esc(t.q)}</p>
+          <form class="qa__reply" data-id="${esc(t.id)}">
+            <input type="text" maxlength="300" value="${esc(t.a)}" placeholder="Your answer" aria-label="Your answer" />
+            <button class="mini" type="submit">${t.a ? 'Update' : 'Reply'}</button>
+          </form></li>`).join('') : '<li class="muted small">No questions yet. Check back closer to the exchange.</li>'}</ol>
+      <button type="button" class="link link--btn" id="qaRefresh">Check for new questions <span class="arrow">→</span></button>
+    </div>`;
+}
+
+$('#revealOut').addEventListener('submit', async (e) => {
+  const f = e.target;
+  if (f.id === 'askForm') {
+    e.preventDefault();
+    const text = $('#askText').value.trim();
+    if (!text) return;
+    f.querySelector('button').disabled = true;
+    try {
+      await qaCall('ask', { text });
+      toast('Question sent anonymously.');
+    } catch (err) {
+      toast(err.message);
+      f.querySelector('button').disabled = false;
+    }
+  } else if (f.classList.contains('qa__reply')) {
+    e.preventDefault();
+    f.querySelector('button').disabled = true;
+    try {
+      await qaCall('answer', { id: f.dataset.id, text: f.querySelector('input').value });
+      toast('Answer sent to your Santa.');
+    } catch (err) {
+      toast(err.message);
+      f.querySelector('button').disabled = false;
+    }
+  }
+});
+$('#revealOut').addEventListener('click', (e) => {
+  if (e.target.closest('#qaRefresh')) qaCall('list').catch((err) => toast(err.message));
 });
 
 /* ---------------- rules ---------------- */

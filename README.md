@@ -5,6 +5,8 @@ A Christmas site for the articling class, styled like a law-firm website, with t
 1. **Wishlists**: each student files up to 10 items (with links and sizes) and a secret PIN.
 2. **The draw**: the organizer runs one random loop through everyone, so nobody gets themselves and nobody simply swaps. Each student signs in with name + PIN to see their giftee and that person's list.
 
+After the draw, the envelope page also has **anonymous questions**: Santas can ask their giftee questions, and giftees answer without knowing who asked. Re-running or undoing the draw clears all questions.
+
 Filing or loading a wishlist carries your name and PIN over to **Your Giftee**, so after the draw it opens your envelope without retyping.
 
 There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `public/` plus Vercel serverless functions in `api/`, with data stored in Upstash Redis.
