@@ -83,7 +83,7 @@ function autoReveal() {
 // Carry the name and PIN over to the giftee form so nobody has to type them twice.
 function carryCredentials(name, pin) {
   ls.set('ss_name', name);
-  if ($('#revealName')) $('#revealName').value = name;
+  setName('revealName', name);
   $('#revealPin').value = pin;
 }
 window.addEventListener('hashchange', route);
@@ -144,22 +144,49 @@ function snow() {
 }
 
 /* ---------------- registry / names ---------------- */
-function nameControl(id) {
+// A grid of tappable, Christmas-coloured name buttons backed by a hidden input with the given id.
+// On the giftee form, only people who have filed can be picked.
+function nameControl(id, onlyFiled) {
   const r = state.registry;
   const saved = ls.get('ss_name', '');
-  if (r && r.roster && r.roster.length) {
-    return `<select id="${id}" required><option value="">Select your name</option>${r.roster
-      .map((n) => `<option ${n === saved ? 'selected' : ''}>${esc(n)}</option>`)
-      .join('')}</select>`;
+  if (!r || !r.roster || !r.roster.length) {
+    return `<input type="text" id="${id}" maxlength="60" placeholder="First and last name" value="${esc(saved)}" required />`;
   }
-  return `<input type="text" id="${id}" maxlength="60" placeholder="First and last name" value="${esc(saved)}" required />`;
+  const filed = new Set(r.students.map((s) => s.name.toLowerCase()));
+  const sel = r.roster.includes(saved) && (!onlyFiled || filed.has(saved.toLowerCase())) ? saved : '';
+  return `<input type="hidden" id="${id}" value="${esc(sel)}" />
+    <div class="namepick" role="radiogroup" aria-label="Your name" data-for="${id}">${r.roster
+      .map((n) => {
+        const done = filed.has(n.toLowerCase());
+        const off = onlyFiled && !done;
+        return `<button type="button" class="namepick__btn" role="radio" data-name="${esc(n)}" aria-checked="${n === sel}"${
+          off ? ' disabled title="No wishlist filed yet"' : ''}>${esc(n)}${done ? '<span class="namepick__ok" aria-label="filed">✓</span>' : ''}</button>`;
+      })
+      .join('')}</div>
+    <span class="field__hint">${onlyFiled ? 'Only names with a filed wishlist can sign in.' : '✓ means already filed. Pick yours, enter your PIN and load your list to amend it.'}</span>`;
 }
+
+function setName(id, name) {
+  const input = $('#' + id);
+  if (!input) return;
+  input.value = name;
+  const group = $(`.namepick[data-for="${id}"]`);
+  if (group) $$('.namepick__btn', group).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.name === name)));
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.namepick__btn');
+  if (!b || b.disabled) return;
+  setName(b.closest('.namepick').dataset.for, b.dataset.name);
+});
 
 function renderNameControls() {
   const a = $('#wishName') ? $('#wishName').value : null;
+  const c = $('#revealName') ? $('#revealName').value : null;
   $('#nameSlot').innerHTML = nameControl('wishName');
-  $('#revealNameSlot').innerHTML = nameControl('revealName');
-  if (a) $('#wishName').value = a;
+  $('#revealNameSlot').innerHTML = nameControl('revealName', true);
+  if (a) setName('wishName', a);
+  if (c) setName('revealName', c);
 }
 
 async function loadRegistry() {
