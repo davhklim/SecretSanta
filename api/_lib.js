@@ -134,7 +134,7 @@ function storageInfo() {
 // The class list. A ROSTER env var in Vercel (comma-separated) overrides it.
 const DEFAULT_ROSTER = [
   'Amanda', 'Haben', 'Emma', 'Sam', 'Frank', 'Adriana', 'Flora', 'Charlotte', 'Cameron', 'Sarrah', 'Kate', 'Chloe',
-  'David', 'Jane', 'Gall', 'Ryan', 'Emily', 'Yuval', 'Allie', 'Patrick', 'Betel', 'Rita', 'Sarah', 'Mu Yang',
+  'David', 'Jane', 'Gal', 'Ryan', 'Emily', 'Yuval', 'Allie', 'Patrick', 'Betel', 'Rita', 'Sarah', 'Muyang',
 ];
 const envRoster = (process.env.ROSTER || '')
   .split(',')
