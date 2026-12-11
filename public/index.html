@@ -30,7 +30,7 @@
   <header class="header">
     <div class="wrap header__inner">
       <a href="#home" class="brand" aria-label="HoHo LLP (obviously, HoHoHo LLP). Home">
-        <span class="brand__mark" aria-hidden="true">Ho<span class="brand__tiny brand__tiny--tail">sking Osler</span>Ho<span class="brand__tiny brand__tiny--tail">sking Osler</span>Ho<span class="brand__tiny brand__tiny--tail">skin Osler</span><span class="brand__llp">LLP</span></span>
+        <span class="brand__mark" aria-hidden="true">Ho<span class="brand__tiny brand__tiny--tail">skin</span>Ho<span class="brand__tiny brand__tiny--tail">skin</span>Ho<span class="brand__tiny brand__tiny--tail">skin</span><span class="brand__llp">LLP</span></span>
       </a>
       <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav">
         <span></span><span></span><span></span><span class="sr">Menu</span>
@@ -343,7 +343,7 @@
         <form class="composer" id="lowForm" aria-labelledby="composerTitle">
           <div class="composer__main">
             <label class="composer__label" id="composerTitle" for="lowText">Share a lowlight</label>
-            <textarea id="lowText" rows="3" maxlength="500" required placeholder="What happened? e.g. I put a meeting with opposing counsel in Outlook as &quot;call with the enemy.&quot; I invited opposing counsel."></textarea>
+            <textarea id="lowText" rows="3" maxlength="500" required placeholder="What happened? e.g. I sent the partner &quot;Please see attached.&quot; Nothing was attached. Twice."></textarea>
             <div class="composer__bar">
               <span class="field__hint"><span id="lowCount">0</span>/500 · Ctrl+Enter to post · Nothing identifies you</span>
               <div class="composer__actions">
@@ -354,8 +354,8 @@
           </div>
           <div class="composer__meme" id="memePick">
             <figure class="meme-pick__img" id="memePreview"></figure>
-            <span class="field__hint" id="memeWhy">Start typing and we'll match a meme.</span>
-            <div class="composer__memebtns"><button type="button" class="mini" id="memeShuffle">Shuffle meme</button><button type="button" class="mini" id="memeNone">No meme</button></div>
+            <span class="field__hint" id="memeWhy">Start typing and we'll match an exhibit to your story.</span>
+            <div class="composer__memebtns"><button type="button" class="mini" id="memeShuffle">Shuffle exhibit</button><button type="button" class="mini" id="memeNone">No exhibit</button></div>
           </div>
         </form>
 
@@ -366,7 +366,7 @@
             <input type="search" id="lowSearch" placeholder="Search the docket" autocomplete="off" />
           </label>
           <div class="toolbar__right">
-            <button type="button" class="mini" id="memeToggle" aria-pressed="true">Memes: on</button>
+            <button type="button" class="mini" id="memeToggle" aria-pressed="true">Exhibits: on</button>
             <label class="sort">
               <span class="sr">Sort</span>
               <select id="sortSel">

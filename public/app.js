@@ -3,7 +3,7 @@
    ========================================================= */
 const EVENT = {
   budget: '$100 CAD',
-  exchangeDate: '2026-12-18T17:00:00', // local time of the gift exchange
+  exchangeDate: '2026-12-17T12:00:00-05:00', // Thursday, Dec 17, 12:00 p.m. Toronto time (EST)
   exchangeLabel: 'Gift exchange at the articling holiday social',
   wishlistDeadline: 'Friday, December 11',
 };
@@ -98,7 +98,7 @@ function tickCountdown() {
   const d = Math.floor(diff / 864e5), h = Math.floor((diff / 36e5) % 24), m = Math.floor((diff / 6e4) % 60);
   const billable = (diff / 36e5).toFixed(1);
   el.innerHTML = `
-    <p class="countdown__what">${esc(EVENT.exchangeLabel)} · ${new Date(EVENT.exchangeDate).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <p class="countdown__what">${esc(EVENT.exchangeLabel)} · ${new Date(EVENT.exchangeDate).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' })}</p>
     <div class="countdown__unit"><span class="countdown__n">${d}</span><span class="countdown__l">Days</span></div>
     <div class="countdown__unit"><span class="countdown__n">${h}</span><span class="countdown__l">Hours</span></div>
     <div class="countdown__unit"><span class="countdown__n">${m}</span><span class="countdown__l">Minutes</span></div>
@@ -443,7 +443,7 @@ state.pick = { idx: 0, none: false, ranked: [] };
 function updateMemeToggle() {
   const b = $('#memeToggle');
   b.setAttribute('aria-pressed', String(state.memesOn));
-  b.textContent = state.memesOn ? 'Memes: on' : 'Memes: off';
+  b.textContent = state.memesOn ? 'Exhibits: on' : 'Exhibits: off';
 }
 $('#memeToggle').addEventListener('click', () => {
   state.memesOn = !state.memesOn;
@@ -460,11 +460,11 @@ function currentPick() {
 function renderMemePick() {
   const text = $('#lowText').value;
   const r = currentPick();
-  $('#memePreview').innerHTML = r ? memeFigure(r.m, 'meme-pick__fig') : '<span class="meme-pick__empty">No meme</span>';
+  $('#memePreview').innerHTML = r ? memeFigure(r.m, 'meme-pick__fig') : '<span class="meme-pick__empty">No exhibit</span>';
   $('#memeWhy').textContent = state.pick.none
-    ? 'Filed without a meme. Shuffle to bring one back.'
+    ? 'Filed without an exhibit. Shuffle to bring one back.'
     : text.trim().length < 10
-    ? "Start typing and we'll match a meme to your story."
+    ? "Start typing and we'll match an exhibit to your story."
     : r && r.hits.length
     ? `Matched on: ${r.hits.slice(0, 3).join(', ')}`
     : 'No obvious match, so here is a classic. Shuffle for another.';
