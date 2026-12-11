@@ -68,6 +68,7 @@ function route() {
   const v = (location.hash || '#home').slice(1);
   const view = VIEWS.includes(v) ? v : 'home';
   $$('.view').forEach((s) => (s.hidden = s.dataset.view !== view));
+  document.body.dataset.view = view;
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === view));
   $('#mainNav').classList.remove('open');
   $('#navToggle').setAttribute('aria-expanded', 'false');
@@ -371,34 +372,119 @@ async function loadLowlights() {
     return;
   }
   $('#statLow').textContent = state.lowlights.length;
-  $('#lowCat').innerHTML = state.categories.map((c) => `<option>${esc(c)}</option>`).join('');
-  renderFilters();
   renderLowlights();
   renderChyron();
 }
 
-function renderFilters() {
-  const cats = ['All', ...state.categories.filter((c) => state.lowlights.some((l) => l.category === c))];
-  $('#filters').innerHTML = cats
-    .map((c) => `<button type="button" role="tab" aria-selected="${c === state.filter}" data-c="${esc(c)}">${esc(c)}</button>`)
-    .join('');
-}
-$('#filters').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-c]');
-  if (!b) return;
-  state.filter = b.dataset.c;
-  renderFilters();
-  renderLowlights();
+// Search box on the docket page (the red band on the home page feeds the same search).
+let searchTimer;
+$('#lowSearch').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.q = e.target.value.trim();
+    renderLowlights();
+  }, 150);
 });
 $('#sortSel').addEventListener('change', (e) => {
   state.sort = e.target.value;
   renderLowlights();
 });
 
+/* ---------------- memes ---------------- */
+const MEMES = window.MEMES || [];
+const MEME_BY_ID = Object.fromEntries(MEMES.map((m) => [m.id, m]));
+const hashStr = (str) => { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+
+// Scores every meme against the story: 2 points per matching tag, 1 for the practice area.
+function rankMemes(text, category) {
+  const t = ' ' + String(text || '').toLowerCase() + ' ';
+  return MEMES.map((m) => ({
+    m,
+    hits: m.tags.filter((tag) => t.includes(tag)),
+    s: m.tags.reduce((n, tag) => n + (t.includes(tag) ? 2 : 0), 0) + (m.cats.includes(category) ? 1 : 0),
+  })).sort((a, b) => b.s - a.s);
+}
+
+function memeFor(l) {
+  if (l.meme === 'none') return null;
+  if (l.meme && MEME_BY_ID[l.meme]) return MEME_BY_ID[l.meme];
+  const seeded = (window.SEED_MEMES || {})[l.id];
+  if (seeded && MEME_BY_ID[seeded]) return MEME_BY_ID[seeded];
+  if (!MEMES.length) return null;
+  const ranked = rankMemes(l.text, l.category);
+  const top = ranked[0].s;
+  const pool = top > 0 ? ranked.filter((r) => r.s === top) : ranked;
+  return pool[hashStr(l.id) % pool.length].m;
+}
+
+function memeFigure(m, cls = 'low__img') {
+  if (!m) return '';
+  return `<figure class="${cls} ${m.fit === 'contain' ? cls + '--contain' : ''}"><img src="/memes/${esc(m.id)}.webp" alt="${esc(m.alt)}" loading="lazy" /></figure>`;
+}
+
+state.memesOn = ls.get('ss_memes', true);
+state.pick = { idx: 0, none: false, ranked: [] };
+
+function updateMemeToggle() {
+  const b = $('#memeToggle');
+  b.setAttribute('aria-pressed', String(state.memesOn));
+  b.textContent = state.memesOn ? 'Memes: on' : 'Memes: off';
+}
+$('#memeToggle').addEventListener('click', () => {
+  state.memesOn = !state.memesOn;
+  ls.set('ss_memes', state.memesOn);
+  updateMemeToggle();
+  renderLowlights();
+});
+
+function currentPick() {
+  if (state.pick.none || !state.pick.ranked.length) return null;
+  return state.pick.ranked[state.pick.idx % state.pick.ranked.length];
+}
+
+function renderMemePick() {
+  const text = $('#lowText').value;
+  const r = currentPick();
+  $('#memePreview').innerHTML = r ? memeFigure(r.m, 'meme-pick__fig') : '<span class="meme-pick__empty">No meme</span>';
+  $('#memeWhy').textContent = state.pick.none
+    ? 'Filed without a meme. Shuffle to bring one back.'
+    : text.trim().length < 10
+    ? "Start typing and we'll match a meme to your story."
+    : r && r.hits.length
+    ? `Matched on: ${r.hits.slice(0, 3).join(', ')}`
+    : 'No obvious match, so here is a classic. Shuffle for another.';
+}
+
+let pickTimer;
+function rematch() {
+  clearTimeout(pickTimer);
+  pickTimer = setTimeout(() => {
+    state.pick.ranked = rankMemes($('#lowText').value, '');
+    state.pick.idx = 0;
+    renderMemePick();
+  }, 250);
+}
+$('#lowText').addEventListener('input', rematch);
+$('#memeShuffle').addEventListener('click', () => {
+  if (!state.pick.ranked.length) state.pick.ranked = rankMemes($('#lowText').value, '');
+  if (state.pick.none) state.pick.none = false;
+  else state.pick.idx++;
+  renderMemePick();
+});
+$('#memeNone').addEventListener('click', () => {
+  state.pick.none = true;
+  renderMemePick();
+});
+
+function renderCollage() {
+  const ids = MEMES.map((m) => m.id).sort((a, b) => hashStr(a + 'c') - hashStr(b + 'c')).slice(0, 12);
+  $('#collage').innerHTML = ids.map((id) => `<img src="/memes/${id}.webp" alt="" loading="lazy" />`).join('');
+}
+
 function renderLowlights(newId) {
   const q = state.q.toLowerCase();
   let list = state.lowlights.filter(
-    (l) => (state.filter === 'All' || l.category === state.filter) && (!q || l.text.toLowerCase().includes(q))
+    (l) => !q || l.text.toLowerCase().includes(q)
   );
   const note = $('#searchNote');
   note.hidden = !q;
@@ -410,8 +496,10 @@ function renderLowlights(newId) {
         .map((l) => {
           const idx = total - state.lowlights.indexOf(l);
           const on = state.felt.has(l.id);
-          return `<article class="low ${l.id === newId ? 'new' : ''}">
-            <div class="low__meta"><p class="eyebrow">${esc(l.category)}</p><span class="low__date">${fmtDate(l.ts)}</span></div>
+          const meme = state.memesOn ? memeFor(l) : null;
+          return `<article class="low ${l.id === newId ? 'new' : ''} ${meme ? 'low--img' : ''}">
+            ${memeFigure(meme)}
+            <div class="low__meta"><p class="eyebrow">Anonymous</p><span class="low__date">${fmtDate(l.ts)}</span></div>
             <p class="low__text">${esc(l.text)}</p>
             <div class="low__foot">
               <span class="low__file">Court file no. LL-${String(idx).padStart(3, '0')}</span>
@@ -446,7 +534,7 @@ function renderChyron() {
   const items = state.lowlights.slice(0, 14);
   if (!items.length) return;
   const html = items
-    .map((l) => `<span class="chyron__item"><b>${esc(l.category)}</b>${esc(l.text)}</span>`)
+    .map((l) => `<span class="chyron__item">${esc(l.text)}</span>`)
     .join('');
   const el = $('#chyron');
   el.innerHTML = html + html; // duplicated for a seamless loop
@@ -463,17 +551,20 @@ $('#lowForm').addEventListener('submit', async (e) => {
   const btn = $('button[type=submit]', e.target);
   btn.disabled = true;
   try {
-    const { lowlight } = await api('lowlights', { body: { text, category: $('#lowCat').value } });
+    const pick = currentPick();
+    const meme = state.pick.none ? 'none' : pick ? pick.m.id : undefined;
+    const { lowlight } = await api('lowlights', { body: { text, meme } });
     state.lowlights.unshift(lowlight);
-    state.filter = 'All';
     state.q = '';
+    $('#lowSearch').value = '';
     state.sort = 'new';
     $('#sortSel').value = 'new';
     $('#lowText').value = '';
     $('#lowCount').textContent = '0';
+    state.pick = { idx: 0, none: false, ranked: [] };
+    renderMemePick();
     $('#statLow').textContent = state.lowlights.length;
-    renderFilters();
-    renderLowlights(lowlight.id);
+      renderLowlights(lowlight.id);
     renderChyron();
     setMsg(msg, 'Filed. Your secret is safe with the docket.', 'ok');
     if (matchMedia('(max-width: 1000px)').matches) $('#lowGrid').scrollIntoView({ behavior: 'smooth' });
@@ -608,7 +699,7 @@ $('#adminPanel').addEventListener('click', async (e) => {
       if (!confirmInline(b, 'Confirm?')) return;
       await adminCall('deleteLowlight', { id: k });
       state.lowlights = state.lowlights.filter((l) => l.id !== k);
-      renderFilters(); renderLowlights(); renderChyron();
+      renderLowlights(); renderChyron();
     }
     await loadRegistry();
     await renderAdmin();
@@ -631,8 +722,7 @@ function confirmInline(btn, text) {
 $('#searchBand').addEventListener('submit', (e) => {
   e.preventDefault();
   state.q = $('#searchInput').value.trim();
-  state.filter = 'All';
-  renderFilters();
+  $('#lowSearch').value = state.q;
   renderLowlights();
   location.hash = '#lowlights';
 });
@@ -640,11 +730,31 @@ $('#searchNote').addEventListener('click', (e) => {
   if (!e.target.closest('#clearSearch')) return;
   state.q = '';
   $('#searchInput').value = '';
+  $('#lowSearch').value = '';
   renderLowlights();
+});
+
+$('#lowText').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    $('#lowForm').requestSubmit();
+  }
+});
+function focusComposer() {
+  $('#lowForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('#lowText').focus({ preventScroll: true });
+}
+$('#fab').addEventListener('click', (e) => {
+  e.preventDefault();
+  if (location.hash !== '#lowlights') location.hash = '#lowlights';
+  setTimeout(focusComposer, 60);
 });
 
 /* ---------------- init ---------------- */
 $$('[data-budget]').forEach((el) => (el.textContent = EVENT.budget));
+updateMemeToggle();
+renderMemePick();
+renderCollage();
 setItems();
 renderPrecedents();
 renderAgreement();

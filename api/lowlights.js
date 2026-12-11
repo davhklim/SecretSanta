@@ -56,7 +56,7 @@ module.exports = route(async (req, res) => {
       .map((v) => {
         try {
           const o = JSON.parse(v);
-          return { id: o.id, category: o.category, text: o.text, ts: o.ts, felt: Number(felt[o.id] || 0) };
+          return { id: o.id, category: o.category, text: o.text, ts: o.ts, meme: o.meme || null, felt: Number(felt[o.id] || 0) };
         } catch (_) {
           return null;
         }
@@ -80,7 +80,8 @@ module.exports = route(async (req, res) => {
   if (text.length < 10) return send(res, 400, { error: 'Give us a little more detail (at least 10 characters).' });
   const category = CATEGORIES.includes(b.category) ? b.category : 'Other';
   const id = crypto.randomBytes(6).toString('hex');
-  const entry = { id, category, text, ts: new Date().toISOString() };
+  const meme = /^[a-z0-9-]{1,40}$/.test(String(b.meme || '')) ? b.meme : null;
+  const entry = { id, category, text, meme, ts: new Date().toISOString() };
   await store.hset(KEYS.lowlights, id, JSON.stringify(entry));
   return send(res, 201, { lowlight: { ...entry, felt: 0 } });
 });

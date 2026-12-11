@@ -48,10 +48,10 @@
   </header>
 
   <!-- Chyron -->
-  <div class="chyron" aria-label="Latest lowlights">
+  <a class="chyron" href="#lowlights" aria-label="Latest lowlights. Open the lowlight docket">
     <div class="chyron__label"><span class="dot"></span><span class="txt">Lowlight docket</span> <span class="chyron__live">Live</span></div>
     <div class="chyron__track"><div class="chyron__items" id="chyron"></div></div>
-  </div>
+  </a>
 
   <main id="main">
 
@@ -331,18 +331,44 @@
 
     <!-- ============ LOWLIGHTS ============ -->
     <section class="view" data-view="lowlights" hidden>
-      <div class="page-head">
+      <div class="page-head page-head--collage page-head--slim">
+        <div class="page-head__collage" id="collage" aria-hidden="true"></div>
         <div class="wrap">
           <p class="eyebrow eyebrow--light">Stage 03 · Without prejudice</p>
           <h1 class="page-title">The articling lowlight docket</h1>
-          <p class="page-lede">A safe, anonymous place to enter your finest moments into the record. No names, no logins, no tracking. Please don't identify clients, matters or colleagues. We're laughing at ourselves, not anyone else.</p>
+          <p class="page-lede">Anonymous. No names, no logins, no tracking. Laugh at yourself, not at clients or colleagues.</p>
         </div>
       </div>
 
-      <div class="wrap section two-col two-col--rev">
-        <div>
-          <div class="toolbar">
-            <div class="filters" id="filters" role="tablist" aria-label="Filter by category"></div>
+      <div class="wrap section">
+        <!-- Composer -->
+        <form class="composer" id="lowForm" aria-labelledby="composerTitle">
+          <div class="composer__main">
+            <label class="composer__label" id="composerTitle" for="lowText">Share a lowlight</label>
+            <textarea id="lowText" rows="3" maxlength="500" required placeholder="What happened? e.g. I sent a draft to a senior lawyer, who sent it to the client. I was proud. The client promptly fired us."></textarea>
+            <div class="composer__bar">
+              <span class="field__hint"><span id="lowCount">0</span>/500 · Ctrl+Enter to post · Nothing identifies you</span>
+              <div class="composer__actions">
+                <p class="form-msg" id="lowMsg" role="status"></p>
+                <button class="btn" type="submit">Post anonymously</button>
+              </div>
+            </div>
+          </div>
+          <div class="composer__meme" id="memePick">
+            <figure class="meme-pick__img" id="memePreview"></figure>
+            <span class="field__hint" id="memeWhy">Start typing and we'll match a meme.</span>
+            <div class="composer__memebtns"><button type="button" class="mini" id="memeShuffle">Shuffle meme</button><button type="button" class="mini" id="memeNone">No meme</button></div>
+          </div>
+        </form>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <label class="toolbar__search">
+            <span class="sr">Search lowlights</span>
+            <input type="search" id="lowSearch" placeholder="Search the docket" autocomplete="off" />
+          </label>
+          <div class="toolbar__right">
+            <button type="button" class="mini" id="memeToggle" aria-pressed="true">Memes: on</button>
             <label class="sort">
               <span class="sr">Sort</span>
               <select id="sortSel">
@@ -351,30 +377,9 @@
               </select>
             </label>
           </div>
-          <div class="search-note" id="searchNote" hidden></div>
-          <div class="low-grid" id="lowGrid"><p class="muted">Retrieving the docket…</p></div>
         </div>
-
-        <aside class="aside">
-          <form class="panel panel--sticky" id="lowForm">
-            <p class="eyebrow">New filing</p>
-            <h2 class="h3">Submit a lowlight</h2>
-            <label class="field">
-              <span class="field__label">What happened?</span>
-              <textarea id="lowText" rows="6" maxlength="500" required placeholder="e.g. I provided a draft to a senior lawyer who sent it to the client. I was proud. The client promptly fired us."></textarea>
-              <span class="field__hint"><span id="lowCount">0</span>/500</span>
-            </label>
-            <label class="field">
-              <span class="field__label">Area of practice</span>
-              <select id="lowCat"></select>
-            </label>
-            <div class="form-foot">
-              <button class="btn btn--red" type="submit">File anonymously</button>
-              <p class="form-msg" id="lowMsg" role="status"></p>
-            </div>
-            <p class="muted small">No name, email or IP address is stored with your post.</p>
-          </form>
-        </aside>
+        <div class="search-note" id="searchNote" hidden></div>
+        <div class="low-grid" id="lowGrid" aria-live="polite"><p class="muted">Retrieving the docket…</p></div>
       </div>
     </section>
 
@@ -449,7 +454,9 @@
     </div>
   </footer>
 
+  <a class="fab" id="fab" href="#lowlights" aria-label="Share a lowlight"><span aria-hidden="true">+</span> Share a lowlight</a>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/memes.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

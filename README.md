@@ -4,7 +4,7 @@ A Christmas site for the articling class, styled like a law-firm website, with t
 
 1. **Wishlists**: each student files up to 10 items (with links and sizes) and a secret PIN.
 2. **The draw**: the organizer runs one random loop through everyone, so nobody gets themselves and nobody simply swaps. Each student signs in with name + PIN to see their giftee and that person's list.
-3. **Lowlight docket**: anonymous articling lowlights with "I felt that" reactions and a live ticker. It starts with 22 sample entries, which the organizer can delete.
+3. **Lowlight docket**: anonymous articling lowlights with "I felt that" reactions and a live ticker. Each one shows a reaction meme. It starts with 22 sample entries, which the organizer can delete. A floating **Share a lowlight** button on every page jumps straight to the posting box.
 
 There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `public/` plus Vercel serverless functions in `api/`, with data stored in Upstash Redis.
 
@@ -23,6 +23,16 @@ There are no frameworks and no npm dependencies. It's static HTML/CSS/JS in `pub
 ## Customize
 
 At the top of `public/app.js`, set the budget, the exchange date and time, and the wishlist deadline in `EVENT`.
+
+## Memes
+
+The meme images live in `public/memes/` and are listed in `public/memes.js`, where each one has keyword tags. Each starter lowlight has a hand-picked meme. New posts get a meme automatically by matching their text against the tags, and the poster can shuffle to another one or choose none. Visitors can switch memes off with the toggle on the docket page.
+
+To add a meme:
+1. Save it as `.webp` in `public/memes/`. Keep it under about 760px wide.
+2. Add an entry to `window.MEMES` with an `id` (the filename), `alt` text and `tags`.
+
+The raw `images/` folder isn't committed.
 
 ## Running the draw
 
