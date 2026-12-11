@@ -7,6 +7,7 @@ const CATEGORIES = ['Drafting', 'Email', 'Billing', 'Court', 'Diligence', 'Partn
 // Listed newest first: the first one leads the docket and the ticker.
 const SEEDS = [
   ['Partners', 'Got so drunk at the Christmas party that I told a partner I would steal his suit if it fit me. He has worn a different suit every day since.'],
+  ['Other', 'Accidentally called an OWT "mommy." Out loud. In the middle of the floor.'],
   ['Email', 'Wrote "Please see attached." Nothing was attached. Sent "Apologies, please see attached." Also nothing attached.'],
   ['Tech', 'Fought the printer for 40 minutes over a 300-page binder. It had been printing to the 22nd floor the whole time. The 22nd floor has questions.'],
   ['Billing', 'Docketed 0.1 to read an email asking us to stop docketing 0.1s for reading emails.'],

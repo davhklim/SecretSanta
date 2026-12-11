@@ -99,13 +99,13 @@ window.MEMES = [
 
 /* Hand-picked matches for the starter lowlights. */
 window.SEED_MEMES = {
-  'seed-1': 'business-casual',
-  'seed-2': 'surprised-pikachu', 'seed-3': 'this-is-fine', 'seed-4': 'spongebob-evil', 'seed-5': 'gru-plan',
-  'seed-6': 'monkey-puppet', 'seed-7': 'thousand-yard-stare', 'seed-8': 'alarmed', 'seed-9': 'stare',
-  'seed-10': 'roll-safe', 'seed-11': 'traumatized-cat', 'seed-12': 'two-buttons', 'seed-13': 'kermit-tea',
-  'seed-14': 'hide-the-pain', 'seed-15': 'determination', 'seed-16': 'boxer-down', 'seed-17': 'eyes-closed',
-  'seed-18': 'panik-kalm', 'seed-19': 'waiting-skeleton', 'seed-20': 'punched', 'seed-21': 'uncomfortable',
-  'seed-22': 'over-shoulder', 'seed-23': 'dont-stop', 'seed-24': 'squint', 'seed-25': 'mocking-spongebob',
-  'seed-26': 'sad-pablo', 'seed-27': 'awesome-bro', 'seed-28': 'uno-draw-25', 'seed-29': 'disaster-girl',
-  'seed-30': 'is-this-billable', 'seed-31': 'evil-kermit', 'seed-32': 'distracted', 'seed-33': 'uncanny',
+  'seed-1': 'business-casual', 'seed-2': 'monkey-puppet',
+  'seed-3': 'surprised-pikachu', 'seed-4': 'this-is-fine', 'seed-5': 'spongebob-evil', 'seed-6': 'gru-plan',
+  'seed-7': 'monkey-puppet', 'seed-8': 'thousand-yard-stare', 'seed-9': 'alarmed', 'seed-10': 'stare',
+  'seed-11': 'roll-safe', 'seed-12': 'traumatized-cat', 'seed-13': 'two-buttons', 'seed-14': 'kermit-tea',
+  'seed-15': 'hide-the-pain', 'seed-16': 'determination', 'seed-17': 'boxer-down', 'seed-18': 'eyes-closed',
+  'seed-19': 'panik-kalm', 'seed-20': 'waiting-skeleton', 'seed-21': 'punched', 'seed-22': 'uncomfortable',
+  'seed-23': 'over-shoulder', 'seed-24': 'dont-stop', 'seed-25': 'squint', 'seed-26': 'mocking-spongebob',
+  'seed-27': 'sad-pablo', 'seed-28': 'awesome-bro', 'seed-29': 'uno-draw-25', 'seed-30': 'disaster-girl',
+  'seed-31': 'is-this-billable', 'seed-32': 'evil-kermit', 'seed-33': 'distracted', 'seed-34': 'uncanny',
 };
