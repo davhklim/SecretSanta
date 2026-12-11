@@ -3,7 +3,7 @@ const crypto = require('crypto');
 
 const KEYS = {
   students: 'ss:students', // hash: key -> JSON student
-  draw: 'ss:draw', // string: JSON { drawnAt, pairs: { santaKey: gifteeKey } }
+  draw: 'ss:draw', // string: JSON { drawnAt, pairs: { santaKey: gifteeKey }, partial?, head?, tail? }
   questions: 'ss:questions', // hash: 'santaKey>gifteeKey' -> JSON [{ id, q, a, askedAt, answeredAt }]
 };
 
@@ -197,6 +197,13 @@ async function getDraw() {
   return raw ? JSON.parse(raw) : null;
 }
 
+// An early (partial) draw is an open chain head -> ... -> tail. The tail has no giftee and the head no Santa
+// until the organizer completes it. Everyone in the chain, tail included, is "in the draw".
+function inDraw(draw, key) {
+  if (!draw) return false;
+  return Boolean(draw.pairs[key]) || draw.tail === key;
+}
+
 function body(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   try {
@@ -252,6 +259,7 @@ module.exports = {
   isAdmin,
   getStudents,
   getDraw,
+  inDraw,
   body,
   send,
   route,

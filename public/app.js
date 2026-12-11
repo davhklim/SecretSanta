@@ -593,22 +593,28 @@ async function renderAdmin() {
   const p = $('#adminPanel');
   p.hidden = false;
   const filed = new Set(s.students.map((st) => st.name.toLowerCase()));
+  const unmatched = s.students.filter((st) => !st.inDraw).length + (s.partial ? 1 : 0); // + the chain's open end
   const missing = ((state.registry && state.registry.roster) || []).filter((n) => !filed.has(n.toLowerCase()));
   p.innerHTML = `
     <div class="admin-grid">
       <div class="panel">
-        <div class="panel__head"><h2 class="h3">The draw</h2>${s.drawn ? '<span class="tag tag--ok">Drawn ' + fmtDate(s.drawnAt) + '</span>' : '<span class="tag">Not drawn</span>'}</div>
+        <div class="panel__head"><h2 class="h3">The draw</h2>${s.partial ? '<span class="tag">First pass ' + fmtDate(s.drawnAt) + '</span>' : s.drawn ? '<span class="tag tag--ok">Drawn ' + fmtDate(s.drawnAt) + '</span>' : '<span class="tag">Not drawn</span>'}</div>
         <p class="muted">${s.students.length} of ${s.classSize} wishlists on file. The draw unlocks at <strong>${s.minForDraw}</strong>.</p>
         ${quorumBar(s.students.length, s.minForDraw, s.classSize)}
         ${missing.length ? `<p class="small"><strong>Not filed yet (${missing.length}):</strong> ${missing.map(esc).join(', ')}</p>` : ''}
         <div class="admin-actions">
-          ${s.drawn
+          ${s.partial
+            ? `${s.students.length >= s.classSize
+                ? `<button class="btn btn--red" data-a="complete">Match the remaining ${unmatched} (complete the draw)</button>`
+                : `<button class="btn btn--ghost" data-a="completeanyway">Match the remaining ${unmatched} now (${s.classSize - s.students.length} still unfiled)</button>`}<button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
+            : s.drawn
             ? `<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
             : s.students.length >= s.minForDraw
             ? `<button class="btn btn--red" data-a="draw">Run the draw</button>`
             : `<button class="btn btn--red" disabled>Locked: ${s.minForDraw - s.students.length} more needed</button>${
-                s.students.length >= 3 ? `<button class="btn btn--ghost" data-a="drawanyway">Draw anyway with ${s.students.length} (not recommended)</button>` : ''}`}
+                s.students.length >= 3 ? `<button class="btn btn--ghost" data-a="early">Early first pass: match ${s.students.length - 1} of ${s.students.length} now, rest later</button><button class="btn btn--ghost" data-a="drawanyway">Draw anyway with ${s.students.length} (not recommended)</button>` : ''}`}
         </div>
+        ${s.partial ? `<p class="small muted">First pass is in: ${s.students.length - unmatched} have a giftee. Late filers can still sign up. Nothing changes publicly until you complete the draw, and nobody's existing giftee changes then either.</p>` : ''}
       </div>
       <div class="panel">
         <h2 class="h3">Filings</h2>
@@ -632,6 +638,15 @@ $('#adminPanel').addEventListener('click', async (e) => {
     if (a === 'drawanyway') {
       if (!confirmInline(b, 'Click again: late filers will be left out.')) return;
       await adminCall('draw', { override: true });
+    }
+    if (a === 'early') {
+      if (!confirmInline(b, 'Click again: everyone filed so far but one gets a giftee now.')) return;
+      await adminCall('earlyDraw');
+    }
+    if (a === 'complete') await adminCall('completeDraw');
+    if (a === 'completeanyway') {
+      if (!confirmInline(b, 'Click again: anyone who files after this is left out.')) return;
+      await adminCall('completeDraw', { override: true });
     }
     if (a === 'redraw') {
       if (!confirmInline(b, 'Click again to confirm. Everyone gets a new giftee.')) return;
@@ -659,7 +674,8 @@ $('#adminPanel').addEventListener('click', async (e) => {
     }
     await loadRegistry();
     await renderAdmin();
-    if (a === 'draw' || a === 'redraw' || a === 'drawanyway') toast('Draw complete. Everyone can now open their envelope.');
+    if (a === 'draw' || a === 'redraw' || a === 'drawanyway' || a === 'complete' || a === 'completeanyway') toast('Draw complete. Everyone can now open their envelope.');
+    if (a === 'early') toast('First pass done. Matched people can open their envelopes; sign-ups stay open.');
   } catch (err) {
     toast(err.message);
   }

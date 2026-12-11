@@ -1,16 +1,22 @@
 const crypto = require('crypto');
 const {
-  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, body, send, route,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, body, send,
+  route,
 } = require('./_lib');
 
 // Builds one big gift-giving loop: A -> B -> C -> ... -> A.
 // Nobody draws themselves and no two people simply swap gifts.
-function makePairs(keys) {
+function shuffle(keys) {
   const a = keys.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = crypto.randomInt(i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
+  return a;
+}
+
+function makePairs(keys) {
+  const a = shuffle(keys);
   const pairs = {};
   a.forEach((k, i) => {
     pairs[k] = a[(i + 1) % a.length];
@@ -18,8 +24,17 @@ function makePairs(keys) {
   return pairs;
 }
 
+// Early first pass: an open chain A -> B -> ... -> K. Everyone but K has a giftee; nobody has A yet.
+// Completing it later runs K -> late1 -> ... -> lateN -> A, so no early assignment ever changes.
+function makeChain(keys) {
+  const a = shuffle(keys);
+  const pairs = {};
+  for (let i = 0; i < a.length - 1; i++) pairs[a[i]] = a[i + 1];
+  return { pairs, head: a[0], tail: a[a.length - 1] };
+}
+
 // All requests need the x-admin-key header to match the ADMIN_KEY env var.
-// POST { action: 'status' | 'draw' | 'undraw' | 'removeStudent' | 'resetPin', ... }
+// POST { action: 'status' | 'draw' | 'earlyDraw' | 'completeDraw' | 'undraw' | 'removeStudent' | 'resetPin', ... }
 module.exports = route(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   if (!process.env.ADMIN_KEY) return send(res, 500, { error: 'ADMIN_KEY is not set in the environment.' });
@@ -34,13 +49,14 @@ module.exports = route(async (req, res) => {
       return send(res, 200, {
         drawn: Boolean(draw),
         drawnAt: draw ? draw.drawnAt : null,
+        partial: Boolean(draw && draw.partial),
         classSize: CLASS_SIZE,
         minForDraw: MIN_PARTICIPANTS,
         students: Object.entries(students).map(([key, s]) => ({
           key,
           name: s.name,
           itemCount: s.items.length,
-          inDraw: draw ? Boolean(draw.pairs[key]) : false,
+          inDraw: inDraw(draw, key),
         })),
       });
 
@@ -59,6 +75,35 @@ module.exports = route(async (req, res) => {
       return send(res, 200, { ok: true, count: keys.length });
     }
 
+    case 'earlyDraw': {
+      const keys = Object.keys(students);
+      if (keys.length < 3) return send(res, 400, { error: 'You need at least 3 people for an early draw.' });
+      if (draw) return send(res, 409, { error: 'A draw already exists. Undo it first.' });
+      const chain = makeChain(keys);
+      const next = { drawnAt: new Date().toISOString(), partial: true, ...chain };
+      await store.set(KEYS.draw, JSON.stringify(next));
+      await store.del(KEYS.questions);
+      return send(res, 200, { ok: true, count: keys.length - 1 });
+    }
+
+    case 'completeDraw': {
+      if (!draw || !draw.partial) return send(res, 409, { error: 'There is no early draw to complete.' });
+      const keys = Object.keys(students);
+      if (keys.length < CLASS_SIZE && !b.override) {
+        return send(res, 409, { error: `Only ${keys.length} of ${CLASS_SIZE} filed. Confirm to complete the draw anyway.` });
+      }
+      if (!students[draw.head] || !students[draw.tail]) {
+        return send(res, 409, { error: 'Someone in the early draw is no longer on file. Undo the draw and run it again.' });
+      }
+      const late = shuffle(keys.filter((k) => !inDraw(draw, k)));
+      const order = [draw.tail, ...late, draw.head];
+      const pairs = { ...draw.pairs };
+      for (let i = 0; i < order.length - 1; i++) pairs[order[i]] = order[i + 1];
+      const next = { drawnAt: draw.drawnAt, completedAt: new Date().toISOString(), pairs };
+      await store.set(KEYS.draw, JSON.stringify(next)); // existing question threads are kept
+      return send(res, 200, { ok: true, count: late.length + 1 });
+    }
+
     case 'undraw':
       await store.del(KEYS.draw);
       await store.del(KEYS.questions);
@@ -67,7 +112,7 @@ module.exports = route(async (req, res) => {
     case 'removeStudent': {
       const key = keyFor(b.key || b.name);
       if (!students[key]) return send(res, 404, { error: 'No such student.' });
-      if (draw && draw.pairs[key]) {
+      if (inDraw(draw, key)) {
         return send(res, 409, { error: 'That person is in the current draw. Undo the draw first.' });
       }
       await store.hdel(KEYS.students, key);

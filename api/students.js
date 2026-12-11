@@ -33,8 +33,8 @@ module.exports = route(async (req, res) => {
       classSize: CLASS_SIZE,
       minForDraw: MIN_PARTICIPANTS,
       roster: ROSTER,
-      drawn: Boolean(draw),
-      drawnAt: draw ? draw.drawnAt : null,
+      drawn: Boolean(draw && !draw.partial), // an early first pass stays invisible to the public
+      drawnAt: draw && !draw.partial ? draw.drawnAt : null,
       filed: Object.keys(students).length, // a tally only: who has filed is not public
     });
   }
@@ -80,7 +80,7 @@ module.exports = route(async (req, res) => {
   }
 
   const draw = await getDraw();
-  if (draw) {
+  if (draw && !draw.partial) {
     return send(res, 409, { error: 'The draw has already happened. Ask the organizer to add you and re-run it.' });
   }
   const students = await getStudents();
