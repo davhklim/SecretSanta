@@ -5,7 +5,7 @@ const EVENT = {
   budget: '$100 CAD',
   exchangeDate: '2026-12-17T12:00:00-05:00', // Thursday, Dec 17, 12:00 p.m. Toronto time (EST)
   exchangeLabel: 'Gift exchange at the articling holiday social',
-  wishlistDeadline: 'Friday, December 11',
+  wishlistDeadline: 'Monday, December 14',
 };
 
 /* ========================================================= */
