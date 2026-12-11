@@ -81,7 +81,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand__mark { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; }
 .brand__mark { display: flex; align-items: baseline; }
 .brand__tiny { font-size: .38em; letter-spacing: .06em; margin-right: 3px; opacity: .85; align-self: flex-start; margin-top: .25em; }
-.brand__tiny--tail { margin: 0 4px 0 1px; align-self: baseline; letter-spacing: .02em; white-space: nowrap; }
+.brand__tiny--tail { font-size: .26em; margin: 0 3px 0 1px; align-self: baseline; letter-spacing: .02em; white-space: nowrap; }
 .brand__sub em { font-style: italic; color: var(--red); text-transform: none; font-family: var(--serif); font-size: 1.25em; letter-spacing: 0; }
 .brand__llp { font-size: 15px; letter-spacing: .08em; margin-left: 6px; }
 .brand__sub { font-size: 9.5px; text-transform: uppercase; letter-spacing: .18em; color: var(--ink); margin-top: 6px; font-weight: 600; }
