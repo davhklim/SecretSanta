@@ -116,7 +116,9 @@ function tickCountdown() {
 /* ---------------- snow ---------------- */
 function snow() {
   const c = $('#snow');
-  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!c) return;
+  // With "reduce motion" on (e.g. Windows animation effects off), draw still snow instead of none.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ctx = c.getContext('2d');
   let w, h, flakes;
   const resize = () => {
@@ -128,17 +130,26 @@ function snow() {
       s: Math.random() * 0.5 + 0.2, d: Math.random() * Math.PI * 2,
     }));
   };
-  resize();
-  addEventListener('resize', resize);
-  (function frame() {
-    if (!c.offsetParent) return requestAnimationFrame(frame);
+  const draw = (move) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
     for (const f of flakes) {
-      f.y += f.s * devicePixelRatio; f.d += 0.01; f.x += Math.sin(f.d) * 0.3;
-      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      if (move) {
+        f.y += f.s * devicePixelRatio; f.d += 0.01; f.x += Math.sin(f.d) * 0.3;
+        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      }
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
     }
+  };
+  // Re-measure whenever the canvas changes size, including when the home page is shown after
+  // landing on another page (a hidden canvas measures 0 x 0 and would otherwise get no flakes).
+  const fit = () => { resize(); if (still) draw(false); };
+  fit();
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(c);
+  else addEventListener('resize', fit);
+  if (still) return;
+  (function frame() {
+    if (c.offsetParent && w) draw(true);
     requestAnimationFrame(frame);
   })();
 }
