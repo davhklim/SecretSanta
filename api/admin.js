@@ -1,8 +1,10 @@
 const crypto = require('crypto');
 const {
-  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, ROSTER, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, clearChat, threadKey, body, send,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, ROSTER, keyFor, hashPin, newSalt, isAdmin, isMaster, getStudents, getDraw, inDraw, clearChat, threadKey, body, send,
   route,
 } = require('./_lib');
+const { envelopeFor } = require('./reveal');
+const { chatFor } = require('./chat');
 
 // Builds one big gift-giving loop: A -> B -> C -> ... -> A.
 // Nobody draws themselves and no two people simply swap gifts.
@@ -52,6 +54,7 @@ module.exports = route(async (req, res) => {
   switch (b.action) {
     case 'status':
       return send(res, 200, {
+        ...(isMaster(req) ? { master: true } : {}),
         drawn: Boolean(draw),
         drawnAt: draw ? draw.drawnAt : null,
         partial: Boolean(draw && draw.partial),
@@ -65,6 +68,25 @@ module.exports = route(async (req, res) => {
           inDraw: inDraw(draw, key),
         })),
       });
+
+    // Master key only, view-only: one person's screen exactly as the site builds it for them.
+    case 'persona': {
+      if (!isMaster(req)) return send(res, 400, { error: 'Unknown action.' });
+      const key = keyFor(b.key);
+      const name = (students[key] && students[key].name) || ROSTER.find((r) => keyFor(r) === key);
+      if (!name) return send(res, 404, { error: 'No such student.' });
+      const santaKey = draw && Object.keys(draw.pairs).find((k) => draw.pairs[k] === key);
+      const me = students[key];
+      return send(res, 200, {
+        key,
+        name,
+        filed: Boolean(me),
+        wishlist: me ? { items: me.items, note: me.note, updatedAt: me.updatedAt } : null,
+        santa: santaKey ? { key: santaKey, name: (students[santaKey] && students[santaKey].name) || ROSTER.find((r) => keyFor(r) === santaKey) || santaKey } : null,
+        envelope: me ? await envelopeFor(key, draw) : null,
+        chat: me ? await chatFor(key, draw) : null,
+      });
+    }
 
     case 'draw': {
       const keys = Object.keys(students);

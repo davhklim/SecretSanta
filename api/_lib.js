@@ -210,8 +210,8 @@ async function checkSession(token) {
 // Strips stray spaces and invisible characters that sneak in when a key is copied and pasted.
 const cleanKey = (s) => String(s || '').normalize('NFKC').replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '');
 
-function isAdmin(req) {
-  const key = cleanKey(process.env.ADMIN_KEY);
+function keyMatches(req, expected) {
+  const key = cleanKey(expected);
   if (!key) return false;
   let given = req.headers['x-admin-key'] || '';
   try { given = decodeURIComponent(given); } catch (_) {}
@@ -219,6 +219,11 @@ function isAdmin(req) {
   const b = Buffer.from(key);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+
+// MASTER_KEY (optional) does everything ADMIN_KEY does and also unlocks the view-only master view.
+// Unset means the master view is off.
+const isMaster = (req) => keyMatches(req, process.env.MASTER_KEY);
+const isAdmin = (req) => keyMatches(req, process.env.ADMIN_KEY) || isMaster(req);
 
 async function getStudents() {
   const raw = await store.hgetall(KEYS.students);
@@ -308,6 +313,7 @@ module.exports = {
   sessionToken,
   checkSession,
   isAdmin,
+  isMaster,
   getStudents,
   getDraw,
   inDraw,

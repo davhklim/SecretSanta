@@ -420,16 +420,23 @@ $('#revealForm').addEventListener('submit', async (e) => {
     ls.set('ss_name', name);
     if (!$('#wishPin').value) $('#wishPin').value = pin;
     setMsg(msg, '');
-    if (!r.drawn) {
-      out.innerHTML = `<div class="draw-status"><span class="tag">Pending</span><span>You're on file, but your assignment isn't ready yet. Check back soon.</span></div>`;
-      return;
-    }
-    if (r.missing) {
-      out.innerHTML = `<div class="draw-status"><span class="tag">Hmm</span><span>You joined after the draw, so you don't have an assignment yet. Let the organizer know so they can re-run it.</span></div>`;
-      return;
-    }
-    const g = r.giftee;
-    out.innerHTML = `
+    out.innerHTML = envelopeHtml(r);
+    if (!r.giftee) return;
+    out.insertAdjacentHTML('beforeend', '<section class="chat" id="chat" aria-label="Anonymous chat"><p class="muted">Opening the chat…</p></section>');
+    state.me = { name, pin, giftee: r.giftee.name };
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    startChat(r.token);
+  } catch (err) {
+    setMsg(msg, err.message, 'err');
+  }
+});
+
+// Shared by the envelope page and the master view, so both always show the same thing.
+function envelopeHtml(r) {
+  if (!r.drawn) return `<div class="draw-status"><span class="tag">Pending</span><span>You're on file, but your assignment isn't ready yet. Check back soon.</span></div>`;
+  if (r.missing) return `<div class="draw-status"><span class="tag">Hmm</span><span>You joined after the draw, so you don't have an assignment yet. Let the organizer know so they can re-run it.</span></div>`;
+  const g = r.giftee;
+  return `
       <article class="envelope">
         <div class="envelope__top">
           <span class="envelope__stamp">Privileged &amp; confidential</span>
@@ -450,15 +457,8 @@ $('#revealForm').addEventListener('submit', async (e) => {
           ${g.note ? `<p class="eyebrow">Notes for Santa</p><p class="santa-note">${esc(g.note)}</p>` : ''}
           <p class="envelope__foot">Budget: ${esc(EVENT.budget)}. ${g.unfiled ? '' : `List last amended ${fmtDate(g.updatedAt)}; check back, it may change. `}Do not forward, reply-all or discuss in the bullpen.</p>
         </div>
-      </article>
-      <section class="chat" id="chat" aria-label="Anonymous chat"><p class="muted">Opening the chat…</p></section>`;
-    state.me = { name, pin, giftee: g.name };
-    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    startChat(r.token);
-  } catch (err) {
-    setMsg(msg, err.message, 'err');
-  }
-});
+      </article>`;
+}
 
 /* ---------------- anonymous chat ---------------- */
 // Polls /api/chat. The server labels every message mine/theirs, so the Santa's identity never reaches the giftee's browser.
@@ -480,24 +480,29 @@ function startChat(token) {
 function chatShell() {
   const el = $('#chat');
   if (!el) return;
-  el.innerHTML = `
+  el.innerHTML = chatShellHtml(state.me.giftee);
+  renderAlerts();
+}
+
+// pre keeps element ids unique when the master view shows someone else's chat.
+function chatShellHtml(gifteeName, pre = '') {
+  return `
     <div class="chat__bar">
       <div><p class="eyebrow">Off the record</p><h2 class="h3">Anonymous chat</h2>
         <p class="muted small">Your giftee sees "${SANTA_LABEL}", never your name. New messages arrive on their own.</p></div>
-      <div class="chat__alerts" id="chatAlerts"></div>
+      <div class="chat__alerts" id="${pre}chatAlerts"></div>
     </div>
     <div class="chat__grid">${THREADS.map((t) => `
       <div class="panel chat__panel" data-thread="${t}">
-        <div class="chat__head"><h3 class="chat__who" id="chatWho-${t}">${t === 'santa' ? SANTA_LABEL : esc(state.me.giftee)}</h3><span class="chat__badge" id="chatBadge-${t}" hidden></span></div>
+        <div class="chat__head"><h3 class="chat__who" id="${pre}chatWho-${t}">${t === 'santa' ? SANTA_LABEL : esc(gifteeName)}</h3><span class="chat__badge" id="${pre}chatBadge-${t}" hidden></span></div>
         <p class="chat__sub">${t === 'santa' ? 'The person buying for you. You never see who it is.' : 'You are their Secret Santa. They never see your name.'}</p>
-        <div class="chat__log" id="chatLog-${t}" role="log" aria-live="polite"><p class="muted small">Loading…</p></div>
+        <div class="chat__log" id="${pre}chatLog-${t}" role="log" aria-live="polite"><p class="muted small">Loading…</p></div>
         <form class="chat__form" data-thread="${t}">
           <textarea rows="1" maxlength="500" placeholder="${t === 'santa' ? 'Reply to your Santa…' : 'Ask about sizes, colours, "do you already own this?"…'}" aria-label="Message"></textarea>
           <button class="btn" type="submit">Send</button>
         </form>
       </div>`).join('')}
     </div>`;
-  renderAlerts();
 }
 
 async function chatCall(action, extra = {}) {
@@ -550,7 +555,7 @@ function renderChat() {
     const th = d[t];
     const form = $(`.chat__form[data-thread="${t}"]`);
     if (!th) {
-      log.innerHTML = `<p class="muted small chat__empty">${t === 'santa' ? 'Your Secret Santa has not been assigned yet. Check back soon.' : 'You have no giftee yet.'}</p>`;
+      log.innerHTML = noThreadHtml(t);
       form.hidden = true;
       continue;
     }
@@ -561,18 +566,24 @@ function renderChat() {
     badge.textContent = th.unread;
     const msgs = th.msgs.concat(chat.pending[t]);
     const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-    const lastMine = [...msgs].reverse().find((m) => m.mine && !m.pending && !m.failed);
-    const html = msgs.length ? msgs.map((m) => `
-      <div class="msg ${m.mine ? 'msg--mine' : 'msg--them'}${m.pending ? ' msg--pending' : ''}${m.failed ? ' msg--failed' : ''}">
-        <p>${esc(m.t)}</p>
-        <span class="msg__meta">${m.failed ? `Not sent. <button type="button" class="link link--btn" data-retry="${t}" data-id="${esc(m.id)}">Retry</button>` : m.pending ? 'Sending…' : msgTime(m.at)}${
-          t === 'giftee' && m === lastMine && th.seenAt && th.seenAt >= m.at ? ' · Seen' : ''}</span>
-      </div>`).join('') : `<p class="muted small chat__empty">${t === 'santa' ? 'No messages yet. Your Santa may reach out with a question.' : 'Say hello. Ask anything that helps you shop.'}</p>`;
+    const html = msgsHtml(t, th, msgs);
     if (log._html !== html) { log.innerHTML = html; log._html = html; }
     if (nearBottom || chat.stick === t || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = '1'; }
   }
   chat.stick = '';
   updateUnread(total);
+}
+
+const noThreadHtml = (t) => `<p class="muted small chat__empty">${t === 'santa' ? 'Your Secret Santa has not been assigned yet. Check back soon.' : 'You have no giftee yet.'}</p>`;
+
+function msgsHtml(t, th, msgs) {
+  const lastMine = [...msgs].reverse().find((m) => m.mine && !m.pending && !m.failed);
+  return msgs.length ? msgs.map((m) => `
+      <div class="msg ${m.mine ? 'msg--mine' : 'msg--them'}${m.pending ? ' msg--pending' : ''}${m.failed ? ' msg--failed' : ''}">
+        <p>${esc(m.t)}</p>
+        <span class="msg__meta">${m.failed ? `Not sent. <button type="button" class="link link--btn" data-retry="${t}" data-id="${esc(m.id)}">Retry</button>` : m.pending ? 'Sending…' : msgTime(m.at)}${
+          t === 'giftee' && m === lastMine && th.seenAt && th.seenAt >= m.at ? ' · Seen' : ''}</span>
+      </div>`).join('') : `<p class="muted small chat__empty">${t === 'santa' ? 'No messages yet. Your Santa may reach out with a question.' : 'Say hello. Ask anything that helps you shop.'}</p>`;
 }
 
 function msgTime(iso) {
@@ -799,7 +810,52 @@ async function renderAdmin() {
             .join('') || '<tr><td colspan="4" class="muted">No filings yet.</td></tr>'}
         </tbody></table></div>
       </div>
-    </div>`;
+    </div>${s.master ? masterHtml() : ''}`;
+  if (s.master && state.persona) await showPersona(state.persona);
+}
+
+/* master view: unlocked only by the MASTER_KEY, view-only */
+function masterHtml() {
+  const names = ((state.registry && state.registry.roster) || []).slice().sort((x, y) => x.localeCompare(y));
+  return `
+    <section class="panel master">
+      <div class="panel__head"><h2 class="h3">Master view</h2><span class="tag">View only</span></div>
+      <p class="muted small">Pick a person to see their screen as it stands. Nothing you open here is marked as read.</p>
+      <div class="master__names">${names.map((n) => `<button class="mini" data-a="persona" data-k="${esc(n.toLowerCase())}">${esc(n)}</button>`).join('')}</div>
+      <div id="personaOut"></div>
+    </section>`;
+}
+
+async function showPersona(key) {
+  const p = await adminCall('persona', { key });
+  state.persona = key;
+  const out = $('#personaOut');
+  if (!out) return;
+  $('#adminPanel').querySelectorAll('[data-a="persona"]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.k === key)));
+  const g = p.envelope && p.envelope.giftee;
+  const jump = (k, n) => `<button class="link link--btn" data-a="persona" data-k="${esc(k)}">${esc(n)}</button>`;
+  const w = p.wishlist;
+  out.innerHTML = `
+    <div class="master__facts">
+      <h3 class="h3">${esc(p.name)}</h3>
+      <p class="small">Santa: ${p.santa ? jump(p.santa.key, p.santa.name) : 'none yet'} · Giftee: ${g ? jump(g.name.toLowerCase(), g.name) : p.filed ? 'none yet' : 'hidden until they file'} <button class="mini" data-a="persona" data-k="${esc(key)}">Refresh</button></p>
+      <p class="small"><strong>Their own wishlist:</strong> ${w ? w.items.map((it) => esc(it.title) + (it.detail ? ` (${esc(it.detail)})` : '')).join('; ') + (w.note ? `. Note: ${esc(w.note)}` : '') : 'not filed'}</p>
+    </div>
+    <p class="eyebrow">What ${esc(p.name)} sees</p>
+    ${p.filed ? envelopeHtml(p.envelope) : '<p class="form-msg err">No wishlist on file under that name. Submit yours first.</p>'}
+    ${g ? `<div class="chat">${chatShellHtml(g.name, 'm-')}</div>` : ''}`;
+  if (!g) return;
+  out.querySelectorAll('.chat__form').forEach((f) => f.querySelectorAll('textarea, button').forEach((x) => { x.disabled = true; }));
+  for (const t of THREADS) {
+    const th = p.chat[t];
+    const log = $('#m-chatLog-' + t);
+    log.innerHTML = th ? msgsHtml(t, th, th.msgs) : noThreadHtml(t);
+    log.scrollTop = log.scrollHeight;
+    if (!th) { out.querySelector(`.chat__form[data-thread="${t}"]`).hidden = true; continue; }
+    const badge = $('#m-chatBadge-' + t);
+    badge.hidden = !th.unread;
+    badge.textContent = th.unread;
+  }
 }
 
 $('#adminPanel').addEventListener('click', async (e) => {
@@ -807,6 +863,7 @@ $('#adminPanel').addEventListener('click', async (e) => {
   if (!b) return;
   const a = b.dataset.a, k = b.dataset.k;
   try {
+    if (a === 'persona') return await showPersona(k);
     if (a === 'draw') await adminCall('draw');
     if (a === 'drawanyway') {
       if (!confirmInline(b, 'Click again: late filers will be left out.')) return;

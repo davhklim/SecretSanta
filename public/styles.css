@@ -368,3 +368,8 @@ body.gated { overflow: hidden; }
 .splice { display: grid; gap: 8px; width: 100%; margin: 4px 0 8px; padding: 14px; border: 1px dashed #b5b5b5; }
 .splice select { padding: 8px 10px; font: inherit; }
 .splice .btn { justify-self: start; }
+
+.master { margin-top: 24px; }
+.master__names { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px; }
+.master__names [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.master__facts { margin-bottom: 20px; padding: 14px; border: 1px dashed #b5b5b5; }

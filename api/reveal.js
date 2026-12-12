@@ -10,22 +10,29 @@ module.exports = route(async (req, res) => {
   const me = JSON.parse(raw);
   if (!checkPin(me, b.pin)) return send(res, 403, { error: 'Incorrect PIN. Objection sustained.' });
 
-  const draw = await getDraw();
-  if (!draw) return send(res, 200, { drawn: false });
+  const view = await envelopeFor(key, await getDraw());
+  if (view.giftee) view.token = sessionToken(key, me); // for the chat
+  return send(res, 200, view);
+});
+
+// What this person's envelope holds. Also used by the organizer's master view.
+async function envelopeFor(key, draw) {
+  if (!draw) return { drawn: false };
 
   const gifteeKey = draw.pairs[key];
-  if (!gifteeKey) return send(res, 200, { drawn: false }); // not matched yet: shows as pending
+  if (!gifteeKey) return { drawn: false }; // not matched yet: shows as pending
   const gRaw = await store.hget(KEYS.students, gifteeKey);
   if (!gRaw) {
     // Matched ahead of time with someone who hasn't filed yet: show the name now, the list once it's in.
     const name = ROSTER.find((r) => keyFor(r) === gifteeKey);
-    if (!name) return send(res, 200, { drawn: true, missing: true });
-    return send(res, 200, { drawn: true, token: sessionToken(key, me), giftee: { name, items: [], note: '', updatedAt: null, unfiled: true } });
+    if (!name) return { drawn: true, missing: true };
+    return { drawn: true, giftee: { name, items: [], note: '', updatedAt: null, unfiled: true } };
   }
   const g = JSON.parse(gRaw);
-  return send(res, 200, {
+  return {
     drawn: true,
-    token: sessionToken(key, me), // for the chat
     giftee: { name: g.name, items: g.items, note: g.note, updatedAt: g.updatedAt },
-  });
-});
+  };
+}
+
+module.exports.envelopeFor = envelopeFor;

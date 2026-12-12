@@ -58,6 +58,32 @@ async function loadThread(field, side) {
   return out;
 }
 
+// The two threads a person can see, and which side of each they are on.
+function threadsFor(me, draw) {
+  const giftee = draw && draw.pairs[me];
+  const santa = draw && Object.keys(draw.pairs).find((k) => draw.pairs[k] === me);
+  return {
+    giftee: giftee ? { field: threadKey(me, giftee), side: 's' } : null,
+    santa: santa ? { field: threadKey(santa, me), side: 'g' } : null,
+  };
+}
+
+// Both threads as this person sees them. Never marks anything read. Also used by the organizer's master view.
+async function chatFor(me, draw) {
+  const threads = threadsFor(me, draw);
+  for (const th of Object.values(threads)) if (th) await ensureMigrated(th.field);
+  const giftee = draw && draw.pairs[me];
+  let gifteeName = null;
+  if (giftee) {
+    const g = await store.hget(KEYS.students, giftee);
+    try { gifteeName = JSON.parse(g).name; } catch (_) {}
+  }
+  return {
+    giftee: threads.giftee ? { name: gifteeName, ...(await loadThread(threads.giftee.field, 's')) } : null,
+    santa: threads.santa ? await loadThread(threads.santa.field, 'g') : null,
+  };
+}
+
 module.exports = route(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   const b = body(req);
@@ -66,12 +92,7 @@ module.exports = route(async (req, res) => {
   const me = session.key;
 
   const draw = await getDraw();
-  const giftee = draw && draw.pairs[me];
-  const santa = draw && Object.keys(draw.pairs).find((k) => draw.pairs[k] === me);
-  const threads = {
-    giftee: giftee ? { field: threadKey(me, giftee), side: 's' } : null,
-    santa: santa ? { field: threadKey(santa, me), side: 'g' } : null,
-  };
+  const threads = threadsFor(me, draw);
 
   for (const th of Object.values(threads)) if (th) await ensureMigrated(th.field);
 
@@ -94,13 +115,7 @@ module.exports = route(async (req, res) => {
     return send(res, 400, { error: 'Unknown action.' });
   }
 
-  let gifteeName = null;
-  if (giftee) {
-    const g = await store.hget(KEYS.students, giftee);
-    try { gifteeName = JSON.parse(g).name; } catch (_) {}
-  }
-  return send(res, 200, {
-    giftee: threads.giftee ? { name: gifteeName, ...(await loadThread(threads.giftee.field, 's')) } : null,
-    santa: threads.santa ? await loadThread(threads.santa.field, 'g') : null,
-  });
+  return send(res, 200, await chatFor(me, draw));
 });
+
+module.exports.chatFor = chatFor;
