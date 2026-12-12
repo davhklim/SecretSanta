@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const {
-  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, body, send,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, clearChat, body, send,
   route,
 } = require('./_lib');
 
@@ -71,7 +71,7 @@ module.exports = route(async (req, res) => {
       if (draw && !b.force) return send(res, 409, { error: 'A draw already exists. Undo it first or confirm a re-draw.' });
       const next = { drawnAt: new Date().toISOString(), pairs: makePairs(keys) };
       await store.set(KEYS.draw, JSON.stringify(next));
-      await store.del(KEYS.questions); // new pairs, fresh threads
+      await clearChat(draw); // new pairs, fresh threads
       return send(res, 200, { ok: true, count: keys.length });
     }
 
@@ -82,7 +82,7 @@ module.exports = route(async (req, res) => {
       const chain = makeChain(keys);
       const next = { drawnAt: new Date().toISOString(), partial: true, ...chain };
       await store.set(KEYS.draw, JSON.stringify(next));
-      await store.del(KEYS.questions);
+      await clearChat(draw);
       return send(res, 200, { ok: true, count: keys.length - 1 });
     }
 
@@ -120,7 +120,7 @@ module.exports = route(async (req, res) => {
 
     case 'undraw':
       await store.del(KEYS.draw);
-      await store.del(KEYS.questions);
+      await clearChat(draw);
       return send(res, 200, { ok: true });
 
     case 'removeStudent': {

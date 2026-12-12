@@ -4,7 +4,9 @@ const crypto = require('crypto');
 const KEYS = {
   students: 'ss:students', // hash: key -> JSON student
   draw: 'ss:draw', // string: JSON { drawnAt, pairs: { santaKey: gifteeKey }, partial?, head?, tail? }
-  questions: 'ss:questions', // hash: 'santaKey>gifteeKey' -> JSON [{ id, q, a, askedAt, answeredAt }]
+  questions: 'ss:questions', // legacy Q&A, migrated into chat on first read: 'santaKey>gifteeKey' -> JSON [{ id, q, a, askedAt, answeredAt }]
+  chat: 'ss:chat:', // prefix: list per thread 'ss:chat:santaKey>gifteeKey' of JSON { id, by: 's'|'g', t, at }
+  chatRead: 'ss:chatread', // hash: 'santaKey>gifteeKey|s' or '|g' -> ISO time that side last read the thread
 };
 
 /* ---------------- storage ---------------- */
@@ -62,7 +64,7 @@ async function redis(command) {
 }
 
 // In-memory store for local development only (data is lost on restart).
-const mem = globalThis.__ssMem || (globalThis.__ssMem = { strings: new Map(), hashes: new Map() });
+const mem = globalThis.__ssMem || (globalThis.__ssMem = { strings: new Map(), hashes: new Map(), lists: new Map() });
 function memHash(k) {
   if (!mem.hashes.has(k)) mem.hashes.set(k, new Map());
   return mem.hashes.get(k);
@@ -87,6 +89,7 @@ const store = {
     if (useRedis()) return redis(['DEL', k]);
     mem.strings.delete(k);
     mem.hashes.delete(k);
+    mem.lists.delete(k);
   },
   async hgetall(k) {
     if (useRedis()) {
@@ -108,8 +111,24 @@ const store = {
     memHash(k).set(f, v);
   },
   async hdel(k, f) {
-    if (useRedis()) return redis(['HDEL', k, f]);
-    memHash(k).delete(f);
+    if (useRedis()) return Number(await redis(['HDEL', k, f]));
+    return memHash(k).delete(f) ? 1 : 0;
+  },
+  async rpush(k, ...vals) {
+    if (useRedis()) return Number(await redis(['RPUSH', k, ...vals]));
+    const l = mem.lists.get(k) || [];
+    l.push(...vals.map(String));
+    mem.lists.set(k, l);
+    return l.length;
+  },
+  async lrange(k, a, b) {
+    if (useRedis()) return (await redis(['LRANGE', k, a, b])) || [];
+    const l = mem.lists.get(k) || [];
+    return l.slice(a, b === -1 ? undefined : b + 1);
+  },
+  async llen(k) {
+    if (useRedis()) return Number(await redis(['LLEN', k]));
+    return (mem.lists.get(k) || []).length;
   },
   async hincrby(k, f, n) {
     if (useRedis()) return Number(await redis(['HINCRBY', k, f, n]));
@@ -168,6 +187,26 @@ function checkPin(student, pin) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Session token, so chat polling doesn't re-run the (deliberately slow) PIN hash every few seconds.
+// Signed with a server secret and bound to the PIN hash, so a PIN reset signs the person out.
+const SESSION_SECRET = process.env.SESSION_SECRET || process.env.ADMIN_KEY || 'local-dev-secret';
+function sign(key, student) {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(key + '\n' + student.pinHash).digest('base64url');
+}
+function sessionToken(key, student) {
+  return Buffer.from(key).toString('base64url') + '.' + sign(key, student);
+}
+async function checkSession(token) {
+  const [k64, sig] = String(token || '').split('.');
+  if (!k64 || !sig) return null;
+  const key = Buffer.from(k64, 'base64url').toString();
+  const raw = await store.hget(KEYS.students, key);
+  if (!raw) return null;
+  const student = JSON.parse(raw);
+  const a = Buffer.from(sig), b = Buffer.from(sign(key, student));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? { key, student } : null;
+}
+
 // Strips stray spaces and invisible characters that sneak in when a key is copied and pasted.
 const cleanKey = (s) => String(s || '').normalize('NFKC').replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '');
 
@@ -202,6 +241,16 @@ async function getDraw() {
 function inDraw(draw, key) {
   if (!draw) return false;
   return Boolean(draw.pairs[key]) || draw.tail === key;
+}
+
+const threadKey = (santa, giftee) => `${santa}>${giftee}`;
+
+// Wipes every chat thread of a draw (on undo / re-draw).
+async function clearChat(draw) {
+  if (!draw) return;
+  for (const [santa, giftee] of Object.entries(draw.pairs)) await store.del(KEYS.chat + threadKey(santa, giftee));
+  await store.del(KEYS.chatRead);
+  await store.del(KEYS.questions);
 }
 
 function body(req) {
@@ -256,10 +305,14 @@ module.exports = {
   hashPin,
   newSalt,
   checkPin,
+  sessionToken,
+  checkSession,
   isAdmin,
   getStudents,
   getDraw,
   inDraw,
+  threadKey,
+  clearChat,
   body,
   send,
   route,

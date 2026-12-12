@@ -450,93 +450,257 @@ $('#revealForm').addEventListener('submit', async (e) => {
           <p class="envelope__foot">Budget: ${esc(EVENT.budget)}. List last amended ${fmtDate(g.updatedAt)}; check back, it may change. Do not forward, reply-all or discuss in the bullpen.</p>
         </div>
       </article>
-      <div class="qa" id="qa"><p class="muted">Loading questions…</p></div>`;
+      <section class="chat" id="chat" aria-label="Anonymous chat"><p class="muted">Opening the chat…</p></section>`;
     state.me = { name, pin, giftee: g.name };
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    loadQA();
+    startChat(r.token);
   } catch (err) {
     setMsg(msg, err.message, 'err');
   }
 });
 
-/* ---------------- anonymous questions ---------------- */
-async function qaCall(action, extra = {}) {
-  const r = await api('questions', { body: { name: state.me.name, pin: state.me.pin, action, ...extra } });
-  renderQA(r);
-  return r;
+/* ---------------- anonymous chat ---------------- */
+// Polls /api/chat. The server labels every message mine/theirs, so the Santa's identity never reaches the giftee's browser.
+const BASE_TITLE = document.title;
+const chat = { token: '', data: null, known: { giftee: new Set(), santa: new Set() }, pending: { giftee: [], santa: [] },
+  timer: 0, synced: false, reading: {}, busy: false };
+const THREADS = ['giftee', 'santa'];
+const SANTA_LABEL = '🎅 Your Secret Santa';
+
+function startChat(token) {
+  chat.token = token;
+  chat.synced = false;
+  chat.known = { giftee: new Set(), santa: new Set() };
+  chat.pending = { giftee: [], santa: [] };
+  chatShell();
+  chatSync();
 }
 
-async function loadQA() {
-  try {
-    const r = await qaCall('list');
-    const open = r.received.filter((t) => !t.a).length;
-    if (open) toast(`Your Secret Santa asked you ${open} question${open === 1 ? '' : 's'}. Scroll down to answer.`);
-  } catch (err) {
-    $('#qa').innerHTML = `<p class="muted">${esc(err.message)}</p>`;
-  }
-}
-
-function renderQA(r) {
-  const el = $('#qa');
+function chatShell() {
+  const el = $('#chat');
   if (!el) return;
-  const g = esc(state.me.giftee);
   el.innerHTML = `
-    <div class="panel qa__panel">
-      <p class="eyebrow">Interrogatories</p>
-      <h3 class="h3">Ask ${g} a question</h3>
-      <p class="muted small">${g} sees the question but never who asked. Sizes, colours, "do you already own this?"</p>
-      <form class="qa__ask" id="askForm">
-        <textarea id="askText" rows="2" maxlength="300" placeholder="e.g. Are you more of a tea or a coffee person?"></textarea>
-        <button class="btn" type="submit">Ask anonymously</button>
-      </form>
-      <ol class="qa__list">${r.asked.length ? r.asked.slice().reverse().map((t) => `
-        <li><p class="qa__q">${esc(t.q)}</p>${t.a
-          ? `<p class="qa__a"><span>${g}:</span> ${esc(t.a)}</p>`
-          : '<p class="qa__wait">Awaiting reply</p>'}</li>`).join('') : '<li class="muted small">No questions asked yet.</li>'}</ol>
+    <div class="chat__bar">
+      <div><p class="eyebrow">Off the record</p><h2 class="h3">Anonymous chat</h2>
+        <p class="muted small">Your giftee sees "${SANTA_LABEL}", never your name. New messages arrive on their own.</p></div>
+      <div class="chat__alerts" id="chatAlerts"></div>
     </div>
-    <div class="panel qa__panel">
-      <p class="eyebrow">Received</p>
-      <h3 class="h3">Questions from your Secret Santa</h3>
-      <p class="muted small">Your Santa only sees your answer. Answer in time for them to shop.</p>
-      <ol class="qa__list">${r.received.length ? r.received.slice().reverse().map((t) => `
-        <li><p class="qa__q">${esc(t.q)}</p>
-          <form class="qa__reply" data-id="${esc(t.id)}">
-            <input type="text" maxlength="300" value="${esc(t.a)}" placeholder="Your answer" aria-label="Your answer" />
-            <button class="mini" type="submit">${t.a ? 'Update' : 'Reply'}</button>
-          </form></li>`).join('') : '<li class="muted small">No questions yet. Check back closer to the exchange.</li>'}</ol>
-      <button type="button" class="link link--btn" id="qaRefresh">Check for new questions <span class="arrow">→</span></button>
+    <div class="chat__grid">${THREADS.map((t) => `
+      <div class="panel chat__panel" data-thread="${t}">
+        <div class="chat__head"><h3 class="chat__who" id="chatWho-${t}">${t === 'santa' ? SANTA_LABEL : esc(state.me.giftee)}</h3><span class="chat__badge" id="chatBadge-${t}" hidden></span></div>
+        <p class="chat__sub">${t === 'santa' ? 'The person buying for you. You never see who it is.' : 'You are their Secret Santa. They never see your name.'}</p>
+        <div class="chat__log" id="chatLog-${t}" role="log" aria-live="polite"><p class="muted small">Loading…</p></div>
+        <form class="chat__form" data-thread="${t}">
+          <textarea rows="1" maxlength="500" placeholder="${t === 'santa' ? 'Reply to your Santa…' : 'Ask about sizes, colours, "do you already own this?"…'}" aria-label="Message"></textarea>
+          <button class="btn" type="submit">Send</button>
+        </form>
+      </div>`).join('')}
     </div>`;
+  renderAlerts();
 }
 
-$('#revealOut').addEventListener('submit', async (e) => {
-  const f = e.target;
-  if (f.id === 'askForm') {
-    e.preventDefault();
-    const text = $('#askText').value.trim();
-    if (!text) return;
-    f.querySelector('button').disabled = true;
-    try {
-      await qaCall('ask', { text });
-      toast('Question sent anonymously.');
-    } catch (err) {
-      toast(err.message);
-      f.querySelector('button').disabled = false;
+async function chatCall(action, extra = {}) {
+  return api('chat', { body: { token: chat.token, action, ...extra } });
+}
+
+async function chatSync() {
+  clearTimeout(chat.timer);
+  if (!chat.token || !$('#chat')) return;
+  try {
+    applyChat(await chatCall('sync'));
+  } catch (err) {
+    if (/open your envelope again/i.test(err.message)) { chat.token = ''; $('#chat').innerHTML = `<p class="muted">${esc(err.message)}</p>`; updateUnread(0); return; }
+  }
+  chat.timer = setTimeout(chatSync, document.hidden ? 30000 : 4000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && chat.token) chatSync(); });
+
+function applyChat(d) {
+  chat.data = d;
+  const incoming = [];
+  for (const t of THREADS) {
+    const th = d[t];
+    if (!th) continue;
+    for (const m of th.msgs) {
+      if (!m.mine && !chat.known[t].has(m.id) && chat.synced) incoming.push({ t, m });
+      chat.known[t].add(m.id);
     }
-  } else if (f.classList.contains('qa__reply')) {
-    e.preventDefault();
-    f.querySelector('button').disabled = true;
-    try {
-      await qaCall('answer', { id: f.dataset.id, text: f.querySelector('input').value });
-      toast('Answer sent to your Santa.');
-    } catch (err) {
-      toast(err.message);
-      f.querySelector('button').disabled = false;
+    chat.pending[t] = chat.pending[t].filter((p) => !th.msgs.some((m) => m.id === p.id));
+  }
+  chat.synced = true;
+  renderChat();
+  if (incoming.length) {
+    chime();
+    const last = incoming[incoming.length - 1];
+    if (document.hidden || location.hash !== '#giftee') {
+      notify(last.t === 'santa' ? SANTA_LABEL : d.giftee.name, last.m.t);
     }
   }
+  markRead();
+}
+
+function renderChat() {
+  const d = chat.data;
+  if (!d) return;
+  let total = 0;
+  for (const t of THREADS) {
+    const log = $('#chatLog-' + t);
+    if (!log) continue;
+    const th = d[t];
+    const form = $(`.chat__form[data-thread="${t}"]`);
+    if (!th) {
+      log.innerHTML = `<p class="muted small chat__empty">${t === 'santa' ? 'Your Secret Santa has not been assigned yet. Check back soon.' : 'You have no giftee yet.'}</p>`;
+      form.hidden = true;
+      continue;
+    }
+    form.hidden = false;
+    total += th.unread;
+    const badge = $('#chatBadge-' + t);
+    badge.hidden = !th.unread;
+    badge.textContent = th.unread;
+    const msgs = th.msgs.concat(chat.pending[t]);
+    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    const lastMine = [...msgs].reverse().find((m) => m.mine && !m.pending && !m.failed);
+    const html = msgs.length ? msgs.map((m) => `
+      <div class="msg ${m.mine ? 'msg--mine' : 'msg--them'}${m.pending ? ' msg--pending' : ''}${m.failed ? ' msg--failed' : ''}">
+        <p>${esc(m.t)}</p>
+        <span class="msg__meta">${m.failed ? `Not sent. <button type="button" class="link link--btn" data-retry="${t}" data-id="${esc(m.id)}">Retry</button>` : m.pending ? 'Sending…' : msgTime(m.at)}${
+          t === 'giftee' && m === lastMine && th.seenAt && th.seenAt >= m.at ? ' · Seen' : ''}</span>
+      </div>`).join('') : `<p class="muted small chat__empty">${t === 'santa' ? 'No messages yet. Your Santa may reach out with a question.' : 'Say hello. Ask anything that helps you shop.'}</p>`;
+    if (log._html !== html) { log.innerHTML = html; log._html = html; }
+    if (nearBottom || chat.stick === t || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = '1'; }
+  }
+  chat.stick = '';
+  updateUnread(total);
+}
+
+function msgTime(iso) {
+  const d = new Date(iso);
+  const today = new Date().toDateString() === d.toDateString();
+  return d.toLocaleString('en-CA', today ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function updateUnread(n) {
+  document.title = n ? `(${n}) ${BASE_TITLE}` : BASE_TITLE;
+  const nav = $('[data-nav="giftee"]');
+  let b = nav && nav.querySelector('.nav__badge');
+  if (nav && n && !b) { b = document.createElement('span'); b.className = 'nav__badge'; nav.append(b); }
+  if (b) { b.hidden = !n; b.textContent = n; }
+}
+
+// Marks a thread read only while someone can actually see it.
+function markRead() {
+  const d = chat.data;
+  if (!d || document.hidden || location.hash !== '#giftee') return;
+  for (const t of THREADS) {
+    if (!d[t] || !d[t].unread || chat.reading[t]) continue;
+    chat.reading[t] = true;
+    chatCall('read', { thread: t }).then(applyChat).catch(() => {}).finally(() => { chat.reading[t] = false; });
+  }
+}
+window.addEventListener('hashchange', () => setTimeout(markRead, 300));
+
+async function sendMsg(t, text, id) {
+  const p = { id: id || Math.random().toString(36).slice(2, 14), mine: true, t: text, at: new Date().toISOString(), pending: true };
+  chat.pending[t] = chat.pending[t].filter((x) => x.id !== p.id).concat(p);
+  chat.stick = t;
+  renderChat();
+  try {
+    applyChat(await chatCall('send', { thread: t, text, cid: p.id }));
+  } catch (err) {
+    p.pending = false;
+    p.failed = true;
+    renderChat();
+    toast(err.message);
+  }
+}
+
+$('#revealOut').addEventListener('submit', (e) => {
+  const f = e.target.closest('.chat__form');
+  if (!f) return;
+  e.preventDefault();
+  const ta = f.querySelector('textarea');
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = '';
+  ta.style.height = '';
+  sendMsg(f.dataset.thread, text);
+});
+$('#revealOut').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.chat__form textarea')) {
+    e.preventDefault();
+    e.target.closest('form').requestSubmit();
+  }
+});
+$('#revealOut').addEventListener('input', (e) => {
+  if (!e.target.matches('.chat__form textarea')) return;
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(e.target.scrollHeight, 140) + 'px';
 });
 $('#revealOut').addEventListener('click', (e) => {
-  if (e.target.closest('#qaRefresh')) qaCall('list').catch((err) => toast(err.message));
+  const r = e.target.closest('[data-retry]');
+  if (r) {
+    const t = r.dataset.retry;
+    const p = chat.pending[t].find((x) => x.id === r.dataset.id);
+    if (p) sendMsg(t, p.t, p.id);
+    return;
+  }
+  const a = e.target.closest('[data-alert]');
+  if (a) {
+    if (a.dataset.alert === 'sound') { ls.set('ss_sound', !soundOn()); if (soundOn()) { unlockAudio(); chime(true); } }
+    if (a.dataset.alert === 'notify') Notification.requestPermission().then(renderAlerts);
+    renderAlerts();
+  }
 });
+
+/* chime + desktop alerts */
+let audioCtx = null;
+const soundOn = () => ls.get('ss_sound', false) === true;
+function unlockAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (_) {}
+}
+// Browsers block audio until the person interacts with the page, so re-unlock on the first click after a reload.
+['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { if (soundOn()) unlockAudio(); }, { once: true, capture: true }));
+
+function chime(force) {
+  if (!soundOn() || !audioCtx || (!force && audioCtx.state !== 'running')) return;
+  const now = audioCtx.currentTime;
+  [[1318.5, 0], [1760, 0.12]].forEach(([f, dt]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, now + dt);
+    g.gain.exponentialRampToValueAtTime(0.18, now + dt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.6);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(now + dt);
+    o.stop(now + dt + 0.65);
+  });
+}
+
+function notify(title, text) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body: text.length > 120 ? text.slice(0, 117) + '…' : text, tag: 'ss-chat', icon: '/favicon.svg' });
+    n.onclick = () => { window.focus(); location.hash = '#giftee'; n.close(); };
+  } catch (_) {}
+}
+
+function renderAlerts() {
+  const el = $('#chatAlerts');
+  if (!el) return;
+  const hasN = 'Notification' in window;
+  const perm = hasN ? Notification.permission : 'unsupported';
+  el.innerHTML = `
+    <button type="button" class="mini" data-alert="sound" aria-pressed="${soundOn()}">${
+      ls.get('ss_sound', null) === null ? '🔔 Enable sounds' : soundOn() ? '🔔 Sound on' : '🔕 Muted'}</button>${
+    perm === 'default' ? '<button type="button" class="mini" data-alert="notify">🖥️ Desktop alerts</button>'
+      : perm === 'granted' ? '<span class="chat__ok small">🖥️ Desktop alerts on</span>'
+      : perm === 'denied' ? '<span class="muted small">Desktop alerts are blocked in your browser settings.</span>' : ''}`;
+}
 
 /* ---------------- rules ---------------- */
 function renderAgreement() {

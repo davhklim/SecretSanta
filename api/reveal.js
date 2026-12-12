@@ -1,4 +1,4 @@
-const { KEYS, store, keyFor, checkPin, getDraw, body, send, route } = require('./_lib');
+const { KEYS, store, keyFor, checkPin, sessionToken, getDraw, body, send, route } = require('./_lib');
 
 // POST { name, pin } -> the student's giftee and that giftee's wishlist.
 module.exports = route(async (req, res) => {
@@ -20,6 +20,7 @@ module.exports = route(async (req, res) => {
   const g = JSON.parse(gRaw);
   return send(res, 200, {
     drawn: true,
+    token: sessionToken(key, me), // for the chat
     giftee: { name: g.name, items: g.items, note: g.note, updatedAt: g.updatedAt },
   });
 });

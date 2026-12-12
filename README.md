@@ -5,7 +5,7 @@ A Christmas site for the articling class, styled like a law-firm website, with t
 1. **Wishlists**: each student files up to 10 items (with links and sizes) and a secret PIN.
 2. **The draw**: the organizer runs one random loop through everyone, so nobody gets themselves and nobody simply swaps. Each student signs in with name + PIN to see their giftee and that person's list.
 
-After the draw, the envelope page also has **anonymous questions**: Santas can ask their giftee questions, and giftees answer without knowing who asked. Re-running or undoing the draw clears all questions.
+After the draw, the envelope page also has an **anonymous chat**: one thread with your giftee and one with your own Santa (shown as "🎅 Your Secret Santa"). The browser checks for new messages every 4 seconds while the tab is open (30 seconds in the background). It also shows unread badges, an unread count in the tab title, an optional chime ("🔔 Enable sounds") and optional desktop alerts. The server only ever sends "mine"/"theirs", never who the Santa is, and "Seen" receipts only go to the Santa. There are no push notifications while the site is closed. Re-running or undoing the draw clears all chats; an early first pass, completing it, or matching late filers keeps them.
 
 Filing or loading a wishlist carries your name and PIN over to **Your Giftee**, so after the draw it opens your envelope without retyping.
 
