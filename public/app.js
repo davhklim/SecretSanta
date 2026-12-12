@@ -239,7 +239,7 @@ async function loadRegistry() {
   const n = r.filed;
   const need = Math.max(0, r.minForDraw - n);
   $('#filedNote').innerHTML = (r.drawn
-    ? `The draw is done. ${n} Santas have their assignments. Check yours under "Your Giftee."`
+    ? `The draw is done. Check yours under "Your Giftee." Haven't filed yet? You still can.`
     : n === 0
     ? 'Nobody has filed yet. Be the first. Partners love initiative.'
     : need === 0
@@ -421,7 +421,7 @@ $('#revealForm').addEventListener('submit', async (e) => {
     if (!$('#wishPin').value) $('#wishPin').value = pin;
     setMsg(msg, '');
     if (!r.drawn) {
-      out.innerHTML = `<div class="draw-status"><span class="tag">Pending</span><span>You're on file, but the draw hasn't happened yet. Check back once all wishlists are in.</span></div>`;
+      out.innerHTML = `<div class="draw-status"><span class="tag">Pending</span><span>You're on file, but your assignment isn't ready yet. Check back soon.</span></div>`;
       return;
     }
     if (r.missing) {
@@ -594,6 +594,7 @@ async function renderAdmin() {
   p.hidden = false;
   const filed = new Set(s.students.map((st) => st.name.toLowerCase()));
   const unmatched = s.students.filter((st) => !st.inDraw).length + (s.partial ? 1 : 0); // + the chain's open end
+  // (after a full draw, unmatched = late filers waiting for "Match the remaining")
   const missing = ((state.registry && state.registry.roster) || []).filter((n) => !filed.has(n.toLowerCase()));
   p.innerHTML = `
     <div class="admin-grid">
@@ -608,7 +609,7 @@ async function renderAdmin() {
                 ? `<button class="btn btn--red" data-a="complete">Match the remaining ${unmatched} (complete the draw)</button>`
                 : `<button class="btn btn--ghost" data-a="completeanyway">Match the remaining ${unmatched} now (${s.classSize - s.students.length} still unfiled)</button>`}<button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
             : s.drawn
-            ? `<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
+            ? `${unmatched ? `<button class="btn btn--red" data-a="remaining"${unmatched < 3 ? ' disabled' : ''}>${unmatched < 3 ? `${unmatched} unmatched: need 3 for a separate loop` : `Match the remaining ${unmatched} (separate loop)`}</button>` : ''}<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
             : s.students.length >= s.minForDraw
             ? `<button class="btn btn--red" data-a="draw">Run the draw</button>`
             : `<button class="btn btn--red" disabled>Locked: ${s.minForDraw - s.students.length} more needed</button>${
@@ -644,6 +645,10 @@ $('#adminPanel').addEventListener('click', async (e) => {
       await adminCall('earlyDraw');
     }
     if (a === 'complete') await adminCall('completeDraw');
+    if (a === 'remaining') {
+      if (!confirmInline(b, 'Click again: the unmatched people form their own loop. Nobody else changes.')) return;
+      await adminCall('matchRemaining');
+    }
     if (a === 'completeanyway') {
       if (!confirmInline(b, 'Click again: anyone who files after this is left out.')) return;
       await adminCall('completeDraw', { override: true });
@@ -674,7 +679,7 @@ $('#adminPanel').addEventListener('click', async (e) => {
     }
     await loadRegistry();
     await renderAdmin();
-    if (a === 'draw' || a === 'redraw' || a === 'drawanyway' || a === 'complete' || a === 'completeanyway') toast('Draw complete. Everyone can now open their envelope.');
+    if (a === 'draw' || a === 'redraw' || a === 'drawanyway' || a === 'complete' || a === 'completeanyway' || a === 'remaining') toast('Draw complete. Everyone can now open their envelope.');
     if (a === 'early') toast('First pass done. Matched people can open their envelopes; sign-ups stay open.');
   } catch (err) {
     toast(err.message);

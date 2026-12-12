@@ -14,10 +14,7 @@ module.exports = route(async (req, res) => {
   if (!draw) return send(res, 200, { drawn: false });
 
   const gifteeKey = draw.pairs[key];
-  if (!gifteeKey && draw.partial) return send(res, 200, { drawn: false }); // not matched yet: looks like no draw
-  if (!gifteeKey) {
-    return send(res, 200, { drawn: true, missing: true });
-  }
+  if (!gifteeKey) return send(res, 200, { drawn: false }); // not matched yet: shows as pending
   const gRaw = await store.hget(KEYS.students, gifteeKey);
   if (!gRaw) return send(res, 200, { drawn: true, missing: true });
   const g = JSON.parse(gRaw);

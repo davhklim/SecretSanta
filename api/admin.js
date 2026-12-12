@@ -34,7 +34,7 @@ function makeChain(keys) {
 }
 
 // All requests need the x-admin-key header to match the ADMIN_KEY env var.
-// POST { action: 'status' | 'draw' | 'earlyDraw' | 'completeDraw' | 'undraw' | 'removeStudent' | 'resetPin', ... }
+// POST { action: 'status' | 'draw' | 'earlyDraw' | 'completeDraw' | 'matchRemaining' | 'undraw' | 'removeStudent' | 'resetPin', ... }
 module.exports = route(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   if (!process.env.ADMIN_KEY) return send(res, 500, { error: 'ADMIN_KEY is not set in the environment.' });
@@ -102,6 +102,20 @@ module.exports = route(async (req, res) => {
       const next = { drawnAt: draw.drawnAt, completedAt: new Date().toISOString(), pairs };
       await store.set(KEYS.draw, JSON.stringify(next)); // existing question threads are kept
       return send(res, 200, { ok: true, count: late.length + 1 });
+    }
+
+    // After a full draw: everyone filed but not yet matched gets their own separate loop.
+    // Nobody already in the draw changes. A loop needs 3+ so nobody draws themselves or simply swaps.
+    case 'matchRemaining': {
+      if (!draw || draw.partial) return send(res, 409, { error: 'Complete the draw first.' });
+      const late = Object.keys(students).filter((k) => !inDraw(draw, k));
+      if (late.length < 3) {
+        return send(res, 409, { error: `Only ${late.length} unmatched. A separate loop needs at least 3 so nobody draws themselves or simply swaps.` });
+      }
+      const pairs = { ...draw.pairs, ...makePairs(late) };
+      const rounds = (draw.rounds || []).concat({ at: new Date().toISOString(), count: late.length });
+      await store.set(KEYS.draw, JSON.stringify({ ...draw, pairs, rounds })); // existing question threads are kept
+      return send(res, 200, { ok: true, count: late.length });
     }
 
     case 'undraw':

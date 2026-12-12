@@ -37,7 +37,7 @@ At the top of `public/app.js`, set the budget, the exchange date and time, and t
 
 **Early first pass.** Before quorum, the organizer page offers **Early first pass**: everyone filed so far except one gets a giftee right away (an open chain A → B → … → K). Nothing changes publicly: the site still shows the draw as pending, sign-ups stay open, and anyone not yet matched just sees "pending" on their envelope. Once all 24 have filed, click **Match the remaining** to close the loop through the late filers (K → late filers → A). Nobody's existing giftee changes. You can also complete it early with a two-click confirm.
 
-After a full draw, new sign-ups are blocked. To add a late student, undo the draw, have them file, and run it again. Everyone gets a new giftee when you do this.
+**Late filers after a full draw.** Sign-ups stay open after the draw; late filers see "pending" on their envelope. When 3 or more are waiting, click **Match the remaining N (separate loop)** on the organizer page: they form their own loop, and nobody already matched changes. (Fewer than 3 can't form a loop without someone drawing themselves or a straight swap.)
 
 ## Local preview
 

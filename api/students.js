@@ -79,10 +79,7 @@ module.exports = route(async (req, res) => {
     return send(res, 200, { ok: true, updated: true, wishlist: publicWishlist(existing) });
   }
 
-  const draw = await getDraw();
-  if (draw && !draw.partial) {
-    return send(res, 409, { error: 'The draw has already happened. Ask the organizer to add you and re-run it.' });
-  }
+  // Sign-ups stay open after a draw: late filers wait until the organizer matches the remaining people.
   const students = await getStudents();
   if (Object.keys(students).length >= CLASS_SIZE) {
     return send(res, 409, { error: `All ${CLASS_SIZE} spots are taken. Check the spelling of your name if you already signed up.` });
