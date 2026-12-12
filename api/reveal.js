@@ -1,4 +1,4 @@
-const { KEYS, store, keyFor, checkPin, sessionToken, getDraw, body, send, route } = require('./_lib');
+const { KEYS, store, ROSTER, keyFor, checkPin, sessionToken, getDraw, body, send, route } = require('./_lib');
 
 // POST { name, pin } -> the student's giftee and that giftee's wishlist.
 module.exports = route(async (req, res) => {
@@ -16,7 +16,12 @@ module.exports = route(async (req, res) => {
   const gifteeKey = draw.pairs[key];
   if (!gifteeKey) return send(res, 200, { drawn: false }); // not matched yet: shows as pending
   const gRaw = await store.hget(KEYS.students, gifteeKey);
-  if (!gRaw) return send(res, 200, { drawn: true, missing: true });
+  if (!gRaw) {
+    // Matched ahead of time with someone who hasn't filed yet: show the name now, the list once it's in.
+    const name = ROSTER.find((r) => keyFor(r) === gifteeKey);
+    if (!name) return send(res, 200, { drawn: true, missing: true });
+    return send(res, 200, { drawn: true, token: sessionToken(key, me), giftee: { name, items: [], note: '', updatedAt: null, unfiled: true } });
+  }
   const g = JSON.parse(gRaw);
   return send(res, 200, {
     drawn: true,

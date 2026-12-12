@@ -438,6 +438,7 @@ $('#revealForm').addEventListener('submit', async (e) => {
         </div>
         <div class="envelope__body">
           <p class="eyebrow">Schedule "A": requested items</p>
+          ${g.unfiled ? `<p>${esc(g.name)} hasn't filed a wishlist yet. Open your envelope again later to see it.</p>` : ''}
           <ol class="gifts">${g.items
             .map((it) => {
               const u = safeUrl(it.link);
@@ -447,7 +448,7 @@ $('#revealForm').addEventListener('submit', async (e) => {
             })
             .join('')}</ol>
           ${g.note ? `<p class="eyebrow">Notes for Santa</p><p class="santa-note">${esc(g.note)}</p>` : ''}
-          <p class="envelope__foot">Budget: ${esc(EVENT.budget)}. List last amended ${fmtDate(g.updatedAt)}; check back, it may change. Do not forward, reply-all or discuss in the bullpen.</p>
+          <p class="envelope__foot">Budget: ${esc(EVENT.budget)}. ${g.unfiled ? '' : `List last amended ${fmtDate(g.updatedAt)}; check back, it may change. `}Do not forward, reply-all or discuss in the bullpen.</p>
         </div>
       </article>
       <section class="chat" id="chat" aria-label="Anonymous chat"><p class="muted">Opening the chat…</p></section>`;
@@ -759,6 +760,7 @@ async function renderAdmin() {
   const filed = new Set(s.students.map((st) => st.name.toLowerCase()));
   const unmatched = s.students.filter((st) => !st.inDraw).length + (s.partial ? 1 : 0); // + the chain's open end
   // (after a full draw, unmatched = late filers waiting for "Match the remaining")
+  const lateNames = s.students.filter((st) => !st.inDraw).map((st) => st.name).join(' and ');
   const missing = ((state.registry && state.registry.roster) || []).filter((n) => !filed.has(n.toLowerCase()));
   p.innerHTML = `
     <div class="admin-grid">
@@ -773,7 +775,13 @@ async function renderAdmin() {
                 ? `<button class="btn btn--red" data-a="complete">Match the remaining ${unmatched} (complete the draw)</button>`
                 : `<button class="btn btn--ghost" data-a="completeanyway">Match the remaining ${unmatched} now (${s.classSize - s.students.length} still unfiled)</button>`}<button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
             : s.drawn
-            ? `${unmatched ? `<button class="btn btn--red" data-a="remaining"${unmatched < 3 ? ' disabled' : ''}>${unmatched < 3 ? `${unmatched} unmatched: need 3 for a separate loop` : `Match the remaining ${unmatched} (separate loop)`}</button>` : ''}<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
+            ? `${unmatched >= 3 ? `<button class="btn btn--red" data-a="remaining">Match the remaining ${unmatched} (separate loop)</button>` : ''}${unmatched ? `
+              <div class="splice">
+                <label class="small" for="spliceVia">Add ${esc(lateNames)} to the loop. Whose giftee changes?</label>
+                <select id="spliceVia"><option value="">Random (someone who hasn't chatted yet)</option>${s.students.filter((st) => st.inDraw)
+                  .sort((x, y) => x.name.localeCompare(y.name)).map((st) => `<option value="${esc(st.key)}">${esc(st.name)}</option>`).join('')}</select>
+                <button class="btn btn--red" data-a="splice">Add to the loop</button>
+              </div>` : ''}${(s.leftOut || []).length === 2 ? `<button class="btn btn--red" data-a="pairlast">Match ${s.leftOut.map(esc).join(' and ')} with each other</button>` : ''}<button class="btn btn--ghost" data-a="redraw">Re-run draw (new assignments)</button><button class="btn btn--ghost" data-a="undraw">Undo draw</button>`
             : s.students.length >= s.minForDraw
             ? `<button class="btn btn--red" data-a="draw">Run the draw</button>`
             : `<button class="btn btn--red" disabled>Locked: ${s.minForDraw - s.students.length} more needed</button>${
@@ -809,6 +817,16 @@ $('#adminPanel').addEventListener('click', async (e) => {
       await adminCall('earlyDraw');
     }
     if (a === 'complete') await adminCall('completeDraw');
+    if (a === 'splice') {
+      if (!confirmInline(b, 'Click again: one person gets a new giftee.')) return;
+      const r = await adminCall('spliceRemaining', { via: $('#spliceVia').value });
+      toast(`Added. ${r.changed} now has a new giftee; let them know to reopen their envelope.`);
+    }
+    if (a === 'pairlast') {
+      if (!confirmInline(b, 'Click again: these two get each other. Nobody else changes.')) return;
+      const r = await adminCall('pairLast');
+      toast(`${r.names.join(' and ')} are matched. Each sees their giftee once they file.`);
+    }
     if (a === 'remaining') {
       if (!confirmInline(b, 'Click again: the unmatched people form their own loop. Nobody else changes.')) return;
       await adminCall('matchRemaining');

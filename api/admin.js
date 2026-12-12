@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const {
-  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, clearChat, body, send,
+  KEYS, store, CLASS_SIZE, MIN_PARTICIPANTS, ROSTER, keyFor, hashPin, newSalt, isAdmin, getStudents, getDraw, inDraw, clearChat, threadKey, body, send,
   route,
 } = require('./_lib');
 
@@ -33,8 +33,13 @@ function makeChain(keys) {
   return { pairs, head: a[0], tail: a[a.length - 1] };
 }
 
+// Roster names with no place in a completed draw, whether or not they have filed.
+function lastOut(draw) {
+  return draw && !draw.partial ? ROSTER.filter((n) => !inDraw(draw, keyFor(n))) : [];
+}
+
 // All requests need the x-admin-key header to match the ADMIN_KEY env var.
-// POST { action: 'status' | 'draw' | 'earlyDraw' | 'completeDraw' | 'matchRemaining' | 'undraw' | 'removeStudent' | 'resetPin', ... }
+// POST { action: 'status' | 'draw' | 'earlyDraw' | 'completeDraw' | 'matchRemaining' | 'spliceRemaining' | 'pairLast' | 'undraw' | 'removeStudent' | 'resetPin', ... }
 module.exports = route(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   if (!process.env.ADMIN_KEY) return send(res, 500, { error: 'ADMIN_KEY is not set in the environment.' });
@@ -50,6 +55,7 @@ module.exports = route(async (req, res) => {
         drawn: Boolean(draw),
         drawnAt: draw ? draw.drawnAt : null,
         partial: Boolean(draw && draw.partial),
+        leftOut: lastOut(draw),
         classSize: CLASS_SIZE,
         minForDraw: MIN_PARTICIPANTS,
         students: Object.entries(students).map(([key, s]) => ({
@@ -116,6 +122,43 @@ module.exports = route(async (req, res) => {
       const rounds = (draw.rounds || []).concat({ at: new Date().toISOString(), count: late.length });
       await store.set(KEYS.draw, JSON.stringify({ ...draw, pairs, rounds })); // existing question threads are kept
       return send(res, 200, { ok: true, count: late.length });
+    }
+
+    // For 1-2 late filers (too few for their own loop): split one existing pair X -> Y into X -> late... -> Y.
+    // Only X's giftee changes. b.via picks X; otherwise a random Santa who hasn't chatted with their giftee yet.
+    case 'spliceRemaining': {
+      if (!draw || draw.partial) return send(res, 409, { error: 'Complete the draw first.' });
+      const late = shuffle(Object.keys(students).filter((k) => !inDraw(draw, k)));
+      if (!late.length) return send(res, 409, { error: 'Everyone is already matched.' });
+      let via = b.via ? keyFor(b.via) : '';
+      if (via && !draw.pairs[via]) return send(res, 400, { error: 'That person is not in the draw.' });
+      if (!via) {
+        const santas = Object.keys(draw.pairs);
+        const quiet = [];
+        for (const k of santas) if ((await store.llen(KEYS.chat + threadKey(k, draw.pairs[k]))) === 0) quiet.push(k);
+        const pool = quiet.length ? quiet : santas;
+        via = pool[crypto.randomInt(pool.length)];
+      }
+      const oldGiftee = draw.pairs[via];
+      const order = [via, ...late, oldGiftee];
+      const pairs = { ...draw.pairs };
+      for (let i = 0; i < order.length - 1; i++) pairs[order[i]] = order[i + 1];
+      const rounds = (draw.rounds || []).concat({ at: new Date().toISOString(), count: late.length, spliced: true });
+      await store.set(KEYS.draw, JSON.stringify({ ...draw, pairs, rounds })); // chats are kept
+      return send(res, 200, { ok: true, count: late.length, changed: students[via] ? students[via].name : via });
+    }
+
+    // The last two people on the roster get each other, even before they file: each sees their giftee as soon
+    // as their own wishlist is in. The site never tells either of them who their Santa is.
+    case 'pairLast': {
+      if (!draw || draw.partial) return send(res, 409, { error: 'Complete the draw first.' });
+      const left = lastOut(draw);
+      if (left.length !== 2) return send(res, 409, { error: `This needs exactly 2 unmatched people; there are ${left.length}.` });
+      const [x, y] = left.map(keyFor);
+      const pairs = { ...draw.pairs, [x]: y, [y]: x };
+      const rounds = (draw.rounds || []).concat({ at: new Date().toISOString(), count: 2, paired: true });
+      await store.set(KEYS.draw, JSON.stringify({ ...draw, pairs, rounds })); // chats are kept
+      return send(res, 200, { ok: true, count: 2, names: left });
     }
 
     case 'undraw':

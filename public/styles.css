@@ -364,3 +364,7 @@ body.gated { overflow: hidden; }
 @keyframes candy { to { background-position: calc(-1 * var(--tile)) 0; } }
 .quorum__mark { position: absolute; top: -5px; width: 2px; height: 26px; background: var(--ink); }
 .panel .quorum { margin-bottom: 20px; }
+
+.splice { display: grid; gap: 8px; width: 100%; margin: 4px 0 8px; padding: 14px; border: 1px dashed #b5b5b5; }
+.splice select { padding: 8px 10px; font: inherit; }
+.splice .btn { justify-self: start; }
