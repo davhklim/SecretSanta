@@ -239,7 +239,7 @@ async function loadRegistry() {
   const n = r.filed;
   const need = Math.max(0, r.minForDraw - n);
   $('#filedNote').innerHTML = (r.drawn
-    ? `The draw is done. Check yours under "Your Giftee." Haven't filed yet? You still can.`
+    ? `The draw is done. ${n} of ${r.classSize} have filed. Check yours under "Your Giftee." Haven't filed yet? You still can.`
     : n === 0
     ? 'Nobody has filed yet. Be the first. Partners love initiative.'
     : need === 0
